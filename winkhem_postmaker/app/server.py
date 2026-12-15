@@ -117,7 +117,9 @@ class H(BaseHTTPRequestHandler):
         if m:
             f=f'{UIT}/{m.group(1)}/{m.group(2)}'
             if os.path.isfile(f):
-                self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Content-Length',str(os.path.getsize(f))); self.end_headers()
+                self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Content-Length',str(os.path.getsize(f)))
+                if 'dl=1' in urlparse(self.path).query: self.send_header('Content-Disposition',f'attachment; filename="{m.group(2)}"')
+                self.end_headers()
                 with open(f,'rb') as fh: shutil.copyfileobj(fh,self.wfile)
                 return
         if p=='/api/systeem': return self.send(200,json.dumps(systeem()))
@@ -128,6 +130,17 @@ class H(BaseHTTPRequestHandler):
         if m:
             q=urlparse(self.path).query; van=int(q.split('van=')[1]) if 'van=' in q else 0
             return self.send(200,json.dumps(chatstand(m.group(1),van)))
+        m=re.match(r'^/api/zip/([^/]+)$',p)
+        if m:
+            import zipfile
+            d=f'{UIT}/{m.group(1)}'; z=f'{d}/_alles.zip'
+            if not os.path.isdir(d): return self.send(404,'{}')
+            with zipfile.ZipFile(z,'w',zipfile.ZIP_STORED) as zf:
+                for fn in sorted(os.listdir(d)):
+                    if fn.endswith(('.jpg','.mp4','.txt')): zf.write(f'{d}/{fn}',fn)
+            self.send_response(200); self.send_header('Content-Type','application/zip'); self.send_header('Content-Length',str(os.path.getsize(z))); self.send_header('Content-Disposition',f'attachment; filename="Winkhem-{m.group(1)}.zip"'); self.end_headers()
+            with open(z,'rb') as fh: shutil.copyfileobj(fh,self.wfile)
+            return
         m=re.match(r'^/api/lijst/([^/]+)$',p)
         if m:
             d=f'{UIT}/{m.group(1)}'; return self.send(200,json.dumps(sorted(os.listdir(d)) if os.path.isdir(d) else []))
