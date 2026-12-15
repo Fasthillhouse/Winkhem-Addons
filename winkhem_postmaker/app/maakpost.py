@@ -11,7 +11,11 @@ def run(cmd):
     if r.returncode: raise RuntimeError(f'ffmpeg code {r.returncode}: '+(r.stderr[-800:] or 'geen melding (waarschijnlijk te weinig geheugen)'))
     return r.stdout
 def status(uitdir,tekst,pct):
-    json.dump({'tekst':tekst,'pct':pct,'tijd':time.time()},open(uitdir+'/status.json','w'))
+    try: oud=json.load(open(uitdir+'/status.json'))
+    except Exception: oud={}
+    log=oud.get('log',[])
+    if not log or log[-1]['t']!=tekst: log.append({'t':tekst,'tijd':time.time()})
+    json.dump({'tekst':tekst,'pct':pct,'tijd':time.time(),'begin':oud.get('begin',time.time()),'log':log[-60:]},open(uitdir+'/status.json','w'))
     print(f'[{pct}%] {tekst}',flush=True)
 # ---------- foto's kiezen ----------
 _hog=cv2.HOGDescriptor(); _hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
@@ -80,7 +84,7 @@ def seg_foto(R,name,a,D,amb,Z0=0.0,Z1=0.08):
     run(['ffmpeg','-v','error','-y','-loop','1','-framerate','30','-t',f'{D:.3f}','-i',png,'-ss',f'{amb[1]:.2f}','-t',f'{D:.3f}','-i',amb[0],'-filter_complex',v,'-map','[vv]','-map','1:a','-af',af,'-t',f'{D:.3f}','-r','30','-c:v','libx264','-crf','15','-preset',('veryfast' if LICHT else 'medium'),'-pix_fmt','yuv420p','-c:a','pcm_s16le',out]); return out,D
 def stille_plek(p):
     d=duur(p); return (p,min(2.0,max(0,d-3)))
-def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=None):
+def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=None,fotos_in_video=False):
     os.makedirs(tmp,exist_ok=True)
     cand=[]
     if clips:
@@ -97,18 +101,35 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
         if any(v==s[1] and abs(t-s[2])<6 for s in sel): continue
         sel.append((r,v,t,d)); pervideo[v]=pervideo.get(v,0)+1
       nclip=max(2,min(len(sel),int(round((doel-8)/8.0)))); sel=sorted(sel[:nclip],key=lambda s:(s[1],s[2]))
-    amb=stille_plek(videos[0]); S=[];FADE=[]
+    S=[];FADE=[]
     def add(sg,f=0.25): S.append(sg);FADE.append(f)
-    fi=0; kleine=foto_kies[:]
+    # planning: elk beeld uit de bron wordt maar een keer gebruikt (geen overlap); langere uitloop na de klap
+    per={}
+    for x in sel: per.setdefault(x[1],[]).append(x)
+    vensters={}
+    for v,lst in per.items():
+        lst=sorted(lst,key=lambda x:x[2]); prev=0.0
+        for i,(r,_,t,d) in enumerate(lst):
+            if t-0.5<prev+0.2: continue
+            nxt=lst[i+1][2] if i+1<len(lst) else None
+            e=min(d,t+0.7+4.5)
+            if nxt is not None: e=min(e,max(t+1.9,nxt-0.5-0.8))
+            a=max(prev,t-3.4); vensters[(v,t)]=(a,e); prev=e
+    sel=[x for x in sel if (x[1],x[2]) in vensters]
+    if not sel: raise RuntimeError('geen bruikbare video-momenten (ze vielen allemaal over elkaar)')
+    stuks=[]
     for ci,(r,v,t,d) in enumerate(sel):
-        a=max(0,t-3.4); n=f'c{ci}'; cb(f'Aanval {ci+1} van {len(sel)} maken',20+int(55*ci/len(sel)))
-        if t-0.5-a>0.8: add(seg_video(tmp,n+'a',v,a,t-0.5-a,1.0,0,0.05),0.2)
-        add(seg_video(tmp,n+'b',v,t-0.5,1.2,0.5,0.04,0.12),0.15)
-        e=min(d,t+3.3)-(t+0.7)
-        if e>0.8: add(seg_video(tmp,n+'c',v,t+0.7,e,1.0,0,0.05),0.3)
-        if ci%2==1 or ci==len(sel)-1:
-            for _ in range(2):
-                if fi<len(kleine): add(seg_foto(tmp,f'p{fi}',kleine[fi],1.0,amb),0.2); fi+=1
+        a,e=vensters[(v,t)]
+        if t-0.5-a>0.8: stuks.append((ci,'aanloop',v,a,t-0.5-a,1.0,0,0.05,0.2))
+        stuks.append((ci,'slow-motion',v,t-0.5,1.2,0.5,0.04,0.12,0.15))
+        if e-(t+0.7)>0.8: stuks.append((ci,'uitloop',v,t+0.7,e-(t+0.7),1.0,0,0.05,0.3))
+    for k,(ci,naam,v,st,du,sp,z0,z1,fd) in enumerate(stuks):
+        cb(f'Aanval {ci+1} van {len(sel)}: {naam} (stuk {k+1} van {len(stuks)})',20+int(50*k/len(stuks)))
+        add(seg_video(tmp,f'c{ci}{naam[0]}{k}',v,st,du,sp,z0,z1),fd)
+    if fotos_in_video:
+        amb=stille_plek(videos[0])
+        for fi,a in enumerate(foto_kies[:4]): add(seg_foto(tmp,f'p{fi}',a,1.0,amb),0.2)
+    jt=[0]
     def join(items,fades,out,crf='20'):
         # items: [(pad,duur)], fades: fade tussen item k en k+1; geeft (pad,duur)
         n=len(items); ins=[]
@@ -118,6 +139,7 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
             fd=fades[k-1]; off=cum-fd
             vf.append(f"{vp}[{k}:v]xfade=transition=fade:duration={fd}:offset={off:.3f}[v{k}]"); af.append(f"{ap}[{k}:a]acrossfade=d={fd}:c1=tri:c2=tri[a{k}]")
             vp=f'[v{k}]'; ap=f'[a{k}]'; cum+=items[k][1]-fd
+        jt[0]+=1; cb(f'Fragmenten samenvoegen (deel {jt[0]})',70+min(jt[0]*3,12))
         run(['ffmpeg','-v','error','-y','-filter_complex_threads','1']+ins+['-filter_complex',';'.join(vf+af),'-map',vp,'-map',ap,'-c:v','libx264','-crf',crf,'-preset',('veryfast' if LICHT else 'medium'),'-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',out])
         return (out,cum)
     def join_alles(items,fades,out,niveau=0):
@@ -130,9 +152,10 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
         return join_alles(groepen,gf[:-1],out,niveau+1)
     ruw=tmp+'/ruw.mp4'
     cum=join_alles(S,FADE[:len(S)-1],ruw)[1]
+    cb('Geluid egaliseren',84)
     # compressor op het geluid
     run(['ffmpeg','-v','error','-y','-i',ruw,'-c:v','copy','-af','acompressor=threshold=-22dB:ratio=2.5:attack=15:release=200:makeup=3,alimiter=limit=0.89','-c:a','aac','-b:a','192k',tmp+'/ruw2.mp4']); ruw=tmp+'/ruw2.mp4'
-    cb('Geluid en logo toevoegen',80)
+    cb('Volume gelijktrekken en watermerk plaatsen',90)
     # loudness in twee stappen (-14 LUFS)
     m=subprocess.run(['ffmpeg','-v','info','-i',ruw,'-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
     j=json.loads(m[m.rindex('{'):m.rindex('}')+1])
@@ -140,9 +163,27 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
     run(['ffmpeg','-v','error','-y','-i',ruw,'-i',HERE+'/wm.png','-filter_complex','[1]format=rgba[w];[0:v][w]overlay=44:H-h-44[o]','-map','[o]','-map','0:a','-af',ln,'-c:v','libx264','-crf','20','-preset','medium','-maxrate','3.4M','-bufsize','7M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-movflags','+faststart',uitdir+'/02_video.mp4'])
     return cum,len(sel)
 # ---------- hoofd ----------
+def klein_van(p):
+    return np.asarray(ImageOps.exif_transpose(Image.open(p).convert('L')).resize((16,16)),dtype=np.float32)
+def ontdubbel(cover,actie,eind):
+    gezien=[klein_van(cover['pad'])]; weg=0
+    def uniek(a):
+        k=klein_van(a['pad'])
+        if all(np.abs(k-g).mean()>16 for g in gezien): gezien.append(k); return True
+        return False
+    a2=[]
+    for a in actie:
+        if uniek(a): a2.append(a)
+        else: weg+=1
+    e2=[]
+    for e in eind:
+        if uniek(e): e2.append(e)
+        else: weg+=1
+    return a2,(e2 or eind[:1]),weg
 def hoofd(invoer,meta):
     naam=meta.get('naam') or os.path.basename(invoer.rstrip('/')); uitdir=f'{UIT}/{naam}'; os.makedirs(uitdir,exist_ok=True)
     tmp=f'{BASIS}/_tmp/{naam}'; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
+    for oud in glob.glob(uitdir+'/*.jpg')+glob.glob(uitdir+'/*.mp4'): os.remove(oud)
     thuis=meta.get('thuis','WINKHEM HS 1'); uit=meta.get('uit','TEGENSTANDER'); score=meta.get('score','4 – 0').replace('-','–')
     sub=meta.get('sub') or 'Heren 1 winnen overtuigend van '+uit.title()
     excl=set(meta.get('uitsluiten',[]))
@@ -160,16 +201,18 @@ def hoofd(invoer,meta):
         videos=sorted(set([c['video'] for c in K.get('clips',[])])) or videos
     else:
         gekozen,eind=kies_fotos(paden); cover=gekozen[0]; actie=gekozen[1:8]
+    actie,eind,weg=ontdubbel(cover,actie,eind); actie=actie[:17]
+    if weg: status(uitdir,f'{weg} bijna-gelijke foto\'s overgeslagen (geen herhaling)',10)
     F.HOME,F.AWAY,F.SUBTXT=thuis,uit,sub
     F.FILES=[]; F.photo=lambda a: ImageOps.exif_transpose(Image.open(a['pad']).convert('RGB'))
     F.OUTP=uitdir
-    status(uitdir,'Afbeeldingen maken',12)
+    status(uitdir,f'Afbeeldingen maken ({len(actie)+2} foto\'s)',12)
     nr=['01_voorkant']+[f'{k+3:02d}_actie{k+1}' for k in range(len(actie))]
     F.style7_voor(cover,min(max(cover['fx'],.35),.65),.3,score).convert('RGB').save(f'{uitdir}/01_voorkant.jpg',quality=93)
     for k,a in enumerate(actie): F.style7_foto(a,'',min(max(a['fx'],.35),.65),min(max(a['fy']-.1,.15),.5)).convert('RGB').save(f'{uitdir}/{k+3:02d}_actie{k+1}.jpg',quality=93)
     bg=F.cover(F.photo(eind[-1]),F.W,F.H,.5,.4).filter(F.ImageFilter.GaussianBlur(8)); bg=F.ImageEnhance.Brightness(bg).enhance(.7); c=F.over(F.vignette(F.grade(bg),.6),(4,12,60,140))
     def pill(c,b): d=F.ImageDraw.Draw(c); d.rounded_rectangle(b,radius=34,outline=F.YEL+(255,),width=4); return F.url_text(c,b,F.WHITE,F.YEL)
-    F.end_content(c,F.WHITE,F.YEL,None,pill).convert('RGB').save(f'{uitdir}/10_eind.jpg',quality=93)
+    F.end_content(c,F.WHITE,F.YEL,None,pill).convert('RGB').save(f'{uitdir}/{3+len(actie):02d}_eind.jpg',quality=93)
     if videos:
         dur,nc=maak_video(videos,actie,uitdir,tmp,cb=lambda t,p:status(uitdir,t,p),clips=(K or {}).get('clips'))
     else: dur=0
