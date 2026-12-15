@@ -101,7 +101,7 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
         if pervideo.get(v,0)>=3: continue
         if any(v==s[1] and abs(t-s[2])<6 for s in sel): continue
         sel.append((r,v,t,d)); pervideo[v]=pervideo.get(v,0)+1
-      nclip=max(2,min(len(sel),int(round((doel-8)/8.0)))); sel=sorted(sel[:nclip],key=lambda s:(s[1],s[2]))
+      nclip=max(2,min(len(sel),int(round((doel-8)/8.0)))); ordv={v:i for i,v in enumerate(videos)}; sel=sorted(sel[:nclip],key=lambda s:(ordv.get(s[1],0),s[2]))
     S=[];FADE=[]
     def add(sg,f=0.25): S.append(sg);FADE.append(f)
     # planning: elk beeld uit de bron wordt maar een keer gebruikt (geen overlap); langere uitloop na de klap
@@ -185,6 +185,7 @@ def ontdubbel(cover,actie,eind):
         if uniek(e): e2.append(e)
         else: weg+=1
     return a2,(e2 or eind[:1]),weg
+def veilig(s): return re.sub(r'[^A-Za-z0-9._ -]','_',s)[:120].strip('. ') or 'bestand'
 def hoofd(invoer,meta):
     naam=meta.get('naam') or os.path.basename(invoer.rstrip('/')); uitdir=f'{UIT}/{naam}'; os.makedirs(uitdir,exist_ok=True)
     tmp=f'{BASIS}/_tmp/{naam}'; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
@@ -197,17 +198,26 @@ def hoofd(invoer,meta):
     videos=sorted(p for p in glob.glob(invoer+'/**/*',recursive=True) if p.lower().endswith(('.mp4','.mov','.m4v')))
     status(uitdir,f'{len(paden)} foto\'s en {len(videos)} video\'s gevonden, foto\'s beoordelen',3)
     K=meta.get('keuze')
+    H=meta.get('handmatig')
+    if H and H.get('fotos'):  # eigen keuze van de gebruiker: fotos in volgorde, video's in volgorde
+        fl=[veilig(x) for x in H['fotos']]; eb=fl.pop() if H.get('eind_achtergrond') and len(fl)>1 else fl[0]
+        def met(x):
+            try: a=analyseer(os.path.join(invoer,x)); return {'pad':x,'fx':a['fx'],'fy':a['fy']}
+            except Exception: return {'pad':x}
+        K={'cover':met(fl[0]),'actie':[met(x) for x in fl[1:18]],'eind':[eb],'clips':None,'handmatig':True}
+        videos=[os.path.join(invoer,veilig(v)) for v in H.get('videos',[])]
     if K:  # keuze gemaakt door Claude: {"cover":{"pad":..,"fx":..,"fy":..},"actie":[...],"eind":[pad,pad],"clips":[{"video":..,"t":..}]}
         def mk(x):
             if isinstance(x,str): x={'pad':x}
             p=x['pad'] if os.path.isabs(x['pad']) else os.path.join(invoer,x['pad'])
             return {'pad':p,'fx':x.get('fx',.5),'fy':x.get('fy',.4),'n':0}
         cover=mk(K['cover']); actie=[mk(a) for a in K['actie']]; eind=[mk(e) for e in K['eind']]; gekozen=[cover]+actie
-        for c in K.get('clips',[]): c['video']=c['video'] if os.path.isabs(c['video']) else os.path.join(invoer,c['video'])
-        videos=sorted(set([c['video'] for c in K.get('clips',[])])) or videos
+        for c in (K.get('clips') or []): c['video']=c['video'] if os.path.isabs(c['video']) else os.path.join(invoer,c['video'])
+        videos=sorted(set([c['video'] for c in (K.get('clips') or [])])) or videos
     else:
         gekozen,eind=kies_fotos(paden); cover=gekozen[0]; actie=gekozen[1:8]
-    actie,eind,weg=ontdubbel(cover,actie,eind); actie=actie[:17]
+    if K and K.get('handmatig'): weg=0; actie=actie[:17]
+    else: actie,eind,weg=ontdubbel(cover,actie,eind); actie=actie[:17]
     if weg: status(uitdir,f'{weg} bijna-gelijke foto\'s overgeslagen (geen herhaling)',10)
     F.HOME,F.AWAY,F.SUBTXT=thuis,uit,sub
     F.FILES=[]; F.photo=lambda a: ImageOps.exif_transpose(Image.open(a['pad']).convert('RGB'))
@@ -220,7 +230,7 @@ def hoofd(invoer,meta):
     def pill(c,b): d=F.ImageDraw.Draw(c); d.rounded_rectangle(b,radius=34,outline=F.YEL+(255,),width=4); return F.url_text(c,b,F.WHITE,F.YEL)
     F.end_content(c,F.WHITE,F.YEL,None,pill).convert('RGB').save(f'{uitdir}/{3+len(actie):02d}_eind.jpg',quality=93)
     if videos:
-        dur,nc=maak_video(videos,actie,uitdir,tmp,cb=lambda t,p:status(uitdir,t,p),clips=(K or {}).get('clips'))
+        dur,nc=maak_video(videos,actie,uitdir,tmp,cb=lambda t,p:status(uitdir,t,p),clips=(K or {}).get('clips') or None)
     else: dur=0
     nm=lambda x:x.title().replace('Hs','HS').replace('Des','DES')
     tekst=(K or {}).get('bijschrift') or (
