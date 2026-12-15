@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Maakt automatisch een Instagram-post (voorkant, video ~1 min, actiefoto's, eindfoto, bijschrift) uit een map met foto's en video's.
-import sys, os, json, glob, subprocess, shutil, math, time
+import re, sys, os, json, glob, subprocess, shutil, math, time
 import numpy as np, cv2
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import fotos as F
@@ -190,7 +190,8 @@ def hoofd(invoer,meta):
     tmp=f'{BASIS}/_tmp/{naam}'; shutil.rmtree(tmp,ignore_errors=True); os.makedirs(tmp)
     for oud in glob.glob(uitdir+'/*.jpg')+glob.glob(uitdir+'/*.mp4'): os.remove(oud)
     thuis=meta.get('thuis','WINKHEM HS 1'); uit=meta.get('uit','TEGENSTANDER'); score=meta.get('score','4 – 0').replace('-','–')
-    sub=meta.get('sub') or 'Heren 1 winnen overtuigend van '+uit.title()
+    cij=[int(x) for x in re.findall(r'\d+',score)][:2]; ga,gb=(cij+[0,0])[:2]
+    sub=meta.get('sub') or ('Heren 1 winnen overtuigend van ' if ga-gb>=3 else 'Heren 1 winnen van ' if ga>gb else 'Heren 1 speelt gelijk tegen ' if ga==gb else 'Heren 1 verliezen van ')+uit.title().replace('Hs','HS').replace('Des','DES')
     excl=set(meta.get('uitsluiten',[]))
     paden=sorted(p for p in glob.glob(invoer+'/**/*',recursive=True) if p.lower().endswith(('.jpg','.jpeg','.png','.heic')) and p not in excl)
     videos=sorted(p for p in glob.glob(invoer+'/**/*',recursive=True) if p.lower().endswith(('.mp4','.mov','.m4v')))
