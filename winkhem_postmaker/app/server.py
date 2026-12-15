@@ -7,6 +7,25 @@ HERE=os.path.dirname(os.path.abspath(__file__)); BASIS=os.environ.get('WINKHEM_D
 os.makedirs(INBOX,exist_ok=True); os.makedirs(UIT,exist_ok=True)
 bezig={'naam':None}; cbezig={'naam':None}
 PROMPT=open(HERE+'/claude_prompt.md').read()
+_cpu={'tot':0,'idle':0,'pct':0.0}
+def systeem():
+    v=list(map(int,open('/proc/stat').readline().split()[1:])); idle=v[3]+v[4]; tot=sum(v)
+    if tot-_cpu['tot']>0: _cpu['pct']=round(100*(1-(idle-_cpu['idle'])/(tot-_cpu['tot'])),1)
+    _cpu['tot'],_cpu['idle']=tot,idle
+    mem={}
+    for l in open('/proc/meminfo'):
+        k,x=l.split(':'); mem[k]=int(x.split()[0])
+    t,a=mem['MemTotal'],mem['MemAvailable']; r={'cpu':_cpu['pct'],'ram':round(100*(1-a/t),1),'ram_gb':round((t-a)/1048576,2),'ram_totaal_gb':round(t/1048576,1)}
+    try: r['temp']=round(int(open('/sys/class/thermal/thermal_zone0/temp').read())/1000,1)
+    except Exception: pass
+    return r
+def stat(naam,tekst,pct,nieuw=False):
+    os.makedirs(f'{UIT}/{naam}',exist_ok=True); fp=f'{UIT}/{naam}/status.json'
+    try: oud={} if nieuw else json.load(open(fp))
+    except Exception: oud={}
+    log=oud.get('log',[])
+    if not log or log[-1]['t']!=tekst: log.append({'t':tekst,'tijd':time.time()})
+    json.dump({'tekst':tekst,'pct':pct,'tijd':time.time(),'begin':oud.get('begin',time.time()),'log':log[-60:]},open(fp,'w'))
 MODEL='claude-sonnet-5-5'; CONTEXT=200000; CHAT={}
 def kort(x,n=400):
     if isinstance(x,list): x=' '.join(b.get('text','[afbeelding]') if isinstance(b,dict) else str(b) for b in x)
@@ -41,10 +60,10 @@ def claude_start(naam,meta):
     if not tok: return 'Geen Claude-token ingesteld in de add-on (Configuratie). Gebruik de snelle versie.'
     if cbezig['naam'] or bezig['naam']: return 'Er is al een post bezig.'
     cbezig['naam']=naam
-    def st(t,p): os.makedirs(f'{UIT}/{naam}',exist_ok=True); json.dump({'tekst':t,'pct':p,'tijd':time.time()},open(f'{UIT}/{naam}/status.json','w'))
+    def st(t,p): stat(naam,t,p)
     def w():
         try:
-            st('Claude bekijkt de foto\'s en video\'s en kiest de beste',3)
+            stat(naam,'Claude bekijkt de foto\'s en video\'s en kiest de beste',3,nieuw=True)
             env=dict(os.environ); env['ANTHROPIC_API_KEY' if tok.startswith('sk-ant-api') else 'CLAUDE_CODE_OAUTH_TOKEN']=tok
             pr=PROMPT.format(naam=naam,uit=meta.get('uit',''),score=meta.get('score',''))
             CHAT[naam]={'ev':[],'in':0,'uit':0,'cache':0,'ctx':0}
@@ -64,7 +83,7 @@ def claude_start(naam,meta):
 def veilig(s): return re.sub(r'[^A-Za-z0-9._ -]','_',s)[:120].strip('. ') or 'bestand'
 def start(naam,meta):
     if bezig['naam']: return False
-    bezig['naam']=naam; meta['naam']=naam
+    bezig['naam']=naam; meta['naam']=naam; stat(naam,'Claude heeft gekozen, bouwen gestart' if cbezig['naam']==naam else 'Wordt gestart',8 if cbezig['naam']==naam else 1,nieuw=(cbezig['naam']!=naam))
     def w():
         try:
             os.makedirs(f'{UIT}/{naam}',exist_ok=True)
@@ -73,7 +92,7 @@ def start(naam,meta):
         finally: bezig['naam']=None
     threading.Thread(target=w,daemon=True).start(); return True
 def status(naam):
-    try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=naam in (bezig['naam'],cbezig['naam']); return s
+    try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=naam in (bezig['naam'],cbezig['naam']); s['nu']=time.time(); return s
     except Exception: return {'tekst':'nog niet gestart','pct':0,'bezig':False}
 VERSIE=open(HERE+'/versie.txt').read().strip()
 PAGINA=open(HERE+'/pagina.html').read().replace('__VERSIE__',VERSIE)
@@ -101,6 +120,10 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Content-Length',str(os.path.getsize(f))); self.end_headers()
                 with open(f,'rb') as fh: shutil.copyfileobj(fh,self.wfile)
                 return
+        if p=='/api/systeem': return self.send(200,json.dumps(systeem()))
+        m=re.match(r'^/assets/([A-Za-z0-9_.-]+\.(png|ttf))$',p)
+        if m and os.path.isfile(f'{HERE}/assets/{m.group(1)}'):
+            return self.send(200,open(f'{HERE}/assets/{m.group(1)}','rb').read(),'image/png' if m.group(2)=='png' else 'font/ttf')
         m=re.match(r'^/api/chat/([^/]+)$',p)
         if m:
             q=urlparse(self.path).query; van=int(q.split('van=')[1]) if 'van=' in q else 0
