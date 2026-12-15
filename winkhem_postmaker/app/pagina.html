@@ -1,0 +1,30 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Winkhem postmaker</title>
+<style>
+:root{--bg:#f4f6fb;--fg:#0b1a4a;--card:#fff;--ac:#1d4ed8;--mu:#5b6785;--ge:#f5c542}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1230;--fg:#eef2ff;--card:#122055;--mu:#a9b6dd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:16px}
+.c{max-width:640px;margin:0 auto;display:grid;gap:14px}.k{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 2px 10px #0002}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}label{display:block;font-size:14px;color:var(--mu);margin-top:8px}
+input[type=text]{width:100%;padding:10px;border-radius:10px;border:1px solid #8a96c0;background:transparent;color:inherit;font:inherit}
+button{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:600 16px system-ui;margin-top:12px;width:100%}
+button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;padding:26px;text-align:center;color:var(--mu)}
+.bar{height:10px;background:#8a96c033;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ac);width:0}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g img{width:100%;border-radius:8px}video{width:100%;border-radius:10px}a{color:var(--ac)}
+</style></head><body><div class="c">
+<h1>Winkhem postmaker</h1>
+<div class="k"><h2>1. Foto's en video's</h2><label class="drop" id="drop">Tik of sleep hier je foto's en video's<input id="f" type="file" multiple accept="image/*,video/*" hidden></label><div id="lst" style="font-size:14px;color:var(--mu);margin-top:6px"></div><div class="bar"><i id="ub"></i></div></div>
+<div class="k"><h2>2. De wedstrijd</h2>
+<label>Tegenstander</label><input type="text" id="uit" value="DES HS 2"><label>Uitslag</label><input type="text" id="score" value="4 – 0"><label>Naam van de wedstrijd (map)</label><input type="text" id="naam">
+<button id="go">Maak de post</button></div>
+<div class="k" id="st" hidden><h2 id="stt">Bezig...</h2><div class="bar"><i id="pb"></i></div></div>
+<div class="k" id="res" hidden><h2>Klaar</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><p><a id="bs" target="_blank">Bijschrift</a></p><p style="color:var(--mu);font-size:14px">Houd een foto of video ingedrukt om hem op te slaan, of gebruik de links.</p><div id="ln"></div></div>
+</div><script>
+const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
+$('f').onchange=e=>{bestanden=[...e.target.files];$('lst').textContent=bestanden.length+' bestanden gekozen'};
+$('go').onclick=async()=>{if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
+ for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));let vorig=0;x.upload.onprogress=e=>{$('ub').style.width=((klaar+e.loaded)/tot*100)+'%'};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
+ await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value})});$('st').hidden=false;volg(naam)};
+async function volg(naam){const s=await (await fetch('/api/status/'+naam)).json();$('stt').textContent=s.tekst;$('pb').style.width=Math.max(s.pct,3)+'%';
+ if(s.pct==100){const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+naam+'/'+f;$('res').hidden=false;$('vid').src=u('02_video.mp4');$('gr').innerHTML=l.filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${u(f)}" download><img src="${u(f)}"></a>`).join('');$('bs').href=u('bijschrift.txt');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join(' · ');return}
+ if(s.pct<0)return;setTimeout(()=>volg(naam),3000)}
+</script></body></html>
