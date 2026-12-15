@@ -79,7 +79,7 @@ PAGINA=open(HERE+'/pagina.html').read()
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def send(self,code,body,ct='application/json'):
-        b=body if isinstance(body,bytes) else body.encode(); self.send_response(code); self.send_header('Content-Type',ct); self.send_header('Content-Length',str(len(b))); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(b)
+        b=body if isinstance(body,bytes) else body.encode(); self.send_response(code); self.send_header('Content-Type',ct); self.send_header('Content-Length',str(len(b))); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(b)
     def do_OPTIONS(self):
         self.send_response(204); [self.send_header(k,v) for k,v in (('Access-Control-Allow-Origin','*'),('Access-Control-Allow-Methods','GET,PUT,POST'),('Access-Control-Allow-Headers','*'))]; self.end_headers()
     def do_GET(self):
