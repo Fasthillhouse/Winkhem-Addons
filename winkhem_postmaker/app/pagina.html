@@ -9,7 +9,7 @@ input[type=text]{width:100%;padding:10px;border-radius:10px;border:1px solid #8a
 button{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:600 16px system-ui;margin-top:12px;width:100%}
 button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;padding:26px;text-align:center;color:var(--mu)}
 .bar{height:10px;background:#8a96c033;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ac);width:0}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g img{width:100%;border-radius:8px}video{width:100%;border-radius:10px}a{color:var(--ac)}
+.t{background:#0d1117;border-radius:12px;padding:10px;max-height:380px;overflow:auto;font:13px/1.45 ui-monospace,monospace}.t div{margin:6px 0;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-word}.t .claude{background:var(--ge);color:#1a1a1a;font-family:system-ui,sans-serif;font-size:14px}.t .tool{color:#7ee787}.t .res{color:#8b949e}.tel{font-size:13px;color:var(--mu);margin:8px 0}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g img{width:100%;border-radius:8px}video{width:100%;border-radius:10px}a{color:var(--ac)}
 </style></head><body><div class="c">
 <h1>Winkhem postmaker</h1>
 <div class="k"><h2>1. Foto's en video's</h2><label class="drop" id="drop">Tik of sleep hier je foto's en video's<input id="f" type="file" multiple accept="image/*,video/*" hidden></label><div id="lst" style="font-size:14px;color:var(--mu);margin-top:6px"></div><div class="bar"><i id="ub"></i></div></div>
@@ -17,6 +17,7 @@ button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;pa
 <label>Tegenstander</label><input type="text" id="uit" value="DES HS 2"><label>Uitslag</label><input type="text" id="score" value="4 – 0"><label>Naam van de wedstrijd (map)</label><input type="text" id="naam">
 <button id="go">Maak de post (Claude kiest de beste)</button><button id="snel" style="background:transparent;color:var(--ac);border:2px solid var(--ac)">Snelle versie (programma kiest zelf)</button></div>
 <div class="k" id="st" hidden><h2 id="stt">Bezig...</h2><div class="bar"><i id="pb"></i></div></div>
+<div class="k" id="trm" hidden><button id="tb" style="margin:0;width:auto;padding:8px 14px;font-size:14px">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t" id="tp" hidden></div></div>
 <div class="k" id="res" hidden><h2>Klaar</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><p><a id="bs" target="_blank">Bijschrift</a></p><p style="color:var(--mu);font-size:14px">Houd een foto of video ingedrukt om hem op te slaan, of gebruik de links.</p><div id="ln"></div></div>
 </div><script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
@@ -25,7 +26,13 @@ async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestand
  for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));let vorig=0;x.upload.onprogress=e=>{$('ub').style.width=((klaar+e.loaded)/tot*100)+'%'};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
  await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})}).then(async r=>{if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;throw 0}});$('st').hidden=false;volg(naam)}
 $('go').onclick=()=>maak('claude');$('snel').onclick=()=>maak('auto');
-async function volg(naam){const s=await (await fetch('/api/status/'+naam)).json();$('stt').textContent=s.tekst;$('pb').style.width=Math.max(s.pct,3)+'%';
+let cn=0,ctl=null,ctn='';
+$('tb').onclick=()=>{const z=$('tp').hidden;$('tp').hidden=!z;$('tb').textContent=z?'Terminal verbergen':'Terminal tonen'};
+async function chat(naam){try{const s=await (await fetch('/api/chat/'+naam+'?van='+cn)).json();cn=s.n;const tp=$('tp');
+ for(const e of s.ev){const d=document.createElement('div');d.className=e.r;d.textContent=(e.r=='tool'?'$ ':e.r=='res'?'→ ':'')+e.t;tp.appendChild(d)}if(s.ev.length)tp.scrollTop=tp.scrollHeight;
+ const tot=s.in+s.uit+s.cache;$('tel').textContent='Model '+(s.model||'')+' · '+tot.toLocaleString('nl')+' tokens gebruikt (uitvoer '+s.uit.toLocaleString('nl')+') · contextvenster '+s.pct+'% van 200.000'+(s.kosten?' · $'+s.kosten.toFixed(2):'');$('cb').style.width=Math.min(s.pct,100)+'%';
+ if(s.n||tot)$('trm').hidden=false;if(!s.klaar)ctl=setTimeout(()=>chat(naam),2000)}catch(e){ctl=setTimeout(()=>chat(naam),3000)}}
+async function volg(naam){if(!ctl&&!cn){chat(naam)}const s=await (await fetch('/api/status/'+naam)).json();$('stt').textContent=s.tekst;$('pb').style.width=Math.max(s.pct,3)+'%';
  if(s.pct==100){const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+naam+'/'+f;$('res').hidden=false;$('vid').src=u('02_video.mp4');$('gr').innerHTML=l.filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${u(f)}" download><img src="${u(f)}"></a>`).join('');$('bs').href=u('bijschrift.txt');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join(' · ');return}
  if(s.pct<0)return;setTimeout(()=>volg(naam),3000)}
 </script></body></html>
