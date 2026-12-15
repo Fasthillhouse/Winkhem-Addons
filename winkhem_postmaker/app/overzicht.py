@@ -9,17 +9,30 @@ import maakpost as M
 inv=sys.argv[1].rstrip('/'); out=inv+'/_overzicht'; os.makedirs(out,exist_ok=True)
 paden=sorted(p for p in glob.glob(inv+'/*') if p.lower().endswith(('.jpg','.jpeg','.png')))
 videos=sorted(p for p in glob.glob(inv+'/*') if p.lower().endswith(('.mp4','.mov','.m4v')))
-try: fnt=ImageFont.truetype('/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',26)
+try: fnt=ImageFont.truetype('/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',20)
 except Exception: fnt=ImageFont.load_default()
 lijst={'fotos':[],'videos':[]}
 T=(240,320); per=24
-for s in range(0,len(paden),per):
+AN=[M.analyseer(p) for p in paden]; KL=[M.klein_van(p) for p in paden]
+ouder=list(range(len(paden)))
+def zoek(i):
+    while ouder[i]!=i: ouder[i]=ouder[ouder[i]]; i=ouder[i]
+    return i
+for i in range(len(paden)):
+    for j in range(i+1,len(paden)):
+        if np.abs(KL[i]-KL[j]).mean()<=16: ouder[zoek(j)]=zoek(i)
+gnr={}; GR=[]
+for i in range(len(paden)):
+    r=zoek(i); gnr.setdefault(r,len(gnr)+1); GR.append(gnr[r])
+from collections import Counter
+gt=Counter(GR)
+for s0 in range(0,len(paden),per):
     sheet=Image.new('RGB',(6*T[0],4*T[1]),(20,20,30))
-    for k,p in enumerate(paden[s:s+per]):
-        a=M.analyseer(p); im=ImageOps.fit(ImageOps.exif_transpose(Image.open(p).convert('RGB')),T)
-        d=ImageDraw.Draw(im); d.rectangle((0,0,150,34),fill=(0,0,0)); d.text((4,3),f'#{s+k}  s{int(a["scherp"])} p{a["n"]}',font=fnt,fill=(255,255,0))
-        sheet.paste(im,((k%6)*T[0],(k//6)*T[1])); lijst['fotos'].append({'nr':s+k,'bestand':os.path.basename(p),'scherpte':int(a['scherp']),'personen':a['n'],'fx':round(a['fx'],2),'fy':round(a['fy'],2)})
-    sheet.save(f'{out}/fotos_{s//per+1}.jpg',quality=85)
+    for k,p in enumerate(paden[s0:s0+per]):
+        i=s0+k; a=AN[i]; im=ImageOps.fit(ImageOps.exif_transpose(Image.open(p).convert('RGB')),T)
+        d=ImageDraw.Draw(im); d.rectangle((0,0,236,34),fill=(0,0,0)); d.text((4,3),f'#{i} s{int(a["scherp"])} p{a["n"]} g{GR[i]}'+('*' if gt[GR[i]]>1 else ''),font=fnt,fill=(255,255,0))
+        sheet.paste(im,((k%6)*T[0],(k//6)*T[1])); lijst['fotos'].append({'nr':i,'bestand':os.path.basename(p),'scherpte':int(a['scherp']),'personen':a['n'],'groep':GR[i],'fx':round(a['fx'],2),'fy':round(a['fy'],2)})
+    sheet.save(f'{out}/fotos_{s0//per+1}.jpg',quality=85)
 for v in videos:
     d=M.duur(v); pk=sorted(M.pieken(v)); n=os.path.splitext(os.path.basename(v))[0]; tijden=sorted(set([round(t+o,1) for t,_ in pk for o in (-1.5,0,1.5) if 0<=t+o<d]))
     if not tijden: tijden=[round(x,1) for x in np.linspace(0,max(d-0.5,0),12)]
