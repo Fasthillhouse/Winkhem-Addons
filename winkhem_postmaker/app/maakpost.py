@@ -221,7 +221,15 @@ def hoofd(invoer,meta):
     if videos:
         dur,nc=maak_video(videos,actie,uitdir,tmp,cb=lambda t,p:status(uitdir,t,p),clips=(K or {}).get('clips'))
     else: dur=0
-    open(uitdir+'/bijschrift.txt','w').write(f"{thuis.title().replace('Hs','HS')} – {uit.title().replace('Hs','HS')}: {score} 🔥\n\nWat een wedstrijd! Kijk de aanvallen, de blokken en het mooie teamspel terug in de video en de foto's.\n\nKom gratis meetrainen en meld je aan via winkhem.nl 💙\n\nDank aan onze shirtsponsor Caraad Belastingadviseurs en aan de tegenstander voor de sportieve wedstrijd.\n\n#winkhem #volleybal #volleybalnederland #nevobo #winsum #groningen #heren1 #meetrainen\n")
+    nm=lambda x:x.title().replace('Hs','HS').replace('Des','DES')
+    tekst=(K or {}).get('bijschrift') or (
+        f"{nm(thuis)} – {nm(uit)}: {score} 🔥\n\n"
+        f"Wat een wedstrijd van Heren 1! Vanaf de eerste opslag zat de energie erin: scherpe aanvallen, stevige blokken en een team dat elkaar de hele wedstrijd bleef aanmoedigen. Kijk de mooiste momenten terug in de video en blader door de foto's. 🏐\n\n"
+        f"Ook zin om mee te spelen? Bij Winkhem in Winsum ben je welkom, of je nu net begint of al jaren speelt. Kom gratis meetrainen en meld je aan via winkhem.nl 💙\n\n"
+        f"Dank aan onze shirtsponsor Caraad Belastingadviseurs en aan {nm(uit)} voor de sportieve wedstrijd. 🙌\n\n"
+        f"Volg ons voor meer wedstrijden, foto's en nieuws: @winkhem_volleybal\n\n"
+        f"#winkhem #volleybal #volleybalnederland #nevobo #winsum #groningen #heren1 #meetrainen #volleybalclub #sport #teamspirit #aanval")
+    open(uitdir+'/bijschrift.txt','w').write(tekst.replace('\\n','\n').strip()+'\n')
     json.dump({'cover':cover['pad'],'actie':[a['pad'] for a in actie],'eind':[e['pad'] for e in eind],'videos':videos,'duur':dur,'meta':meta},open(uitdir+'/keuze.json','w'),indent=1)
     shutil.rmtree(tmp,ignore_errors=True); status(uitdir,'Klaar',100)
 if __name__=='__main__':
