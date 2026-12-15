@@ -7,6 +7,32 @@ HERE=os.path.dirname(os.path.abspath(__file__)); BASIS=os.environ.get('WINKHEM_D
 os.makedirs(INBOX,exist_ok=True); os.makedirs(UIT,exist_ok=True)
 bezig={'naam':None}; cbezig={'naam':None}
 PROMPT=open(HERE+'/claude_prompt.md').read()
+MODEL='claude-sonnet-5-5'; CONTEXT=200000; CHAT={}
+def kort(x,n=400):
+    if isinstance(x,list): x=' '.join(b.get('text','[afbeelding]') if isinstance(b,dict) else str(b) for b in x)
+    x=str(x); return x if len(x)<=n else x[:n]+' ...'
+def verwerk(naam,regel):
+    try: e=json.loads(regel)
+    except Exception: return
+    c=CHAT[naam]; t=e.get('type')
+    if t=='assistant':
+        m=e.get('message',{}); u=m.get('usage',{})
+        c['in']+=u.get('input_tokens',0); c['uit']+=u.get('output_tokens',0); c['cache']+=u.get('cache_read_input_tokens',0)+u.get('cache_creation_input_tokens',0)
+        c['ctx']=u.get('input_tokens',0)+u.get('cache_read_input_tokens',0)+u.get('cache_creation_input_tokens',0)
+        for b in m.get('content',[]):
+            if b.get('type')=='text' and b.get('text','').strip(): c['ev'].append({'r':'claude','t':b['text']})
+            elif b.get('type')=='tool_use': c['ev'].append({'r':'tool','t':b.get('name','')+' '+kort(json.dumps(b.get('input',{}),ensure_ascii=False),300)})
+    elif t=='user':
+        for b in (e.get('message',{}).get('content') or []):
+            if isinstance(b,dict) and b.get('type')=='tool_result': c['ev'].append({'r':'res','t':kort(b.get('content',''),300)})
+    elif t=='result':
+        c['kosten']=e.get('total_cost_usd'); c['klaar']=True
+def chatstand(naam,van):
+    c=CHAT.get(naam)
+    if not c:
+        try: c=json.load(open(f'{UIT}/{naam}/chat.json'))
+        except Exception: return {'ev':[],'n':0,'in':0,'uit':0,'cache':0,'ctx':0,'pct':0,'klaar':False}
+    return {'ev':c['ev'][van:],'n':len(c['ev']),'in':c['in'],'uit':c['uit'],'cache':c['cache'],'ctx':c['ctx'],'pct':round(100*c['ctx']/CONTEXT,1),'klaar':c.get('klaar',False),'kosten':c.get('kosten'),'model':MODEL}
 def opties():
     try: return json.load(open('/data/options.json'))
     except Exception: return {}
@@ -21,8 +47,17 @@ def claude_start(naam,meta):
             st('Claude bekijkt de foto\'s en video\'s en kiest de beste',3)
             env=dict(os.environ); env['ANTHROPIC_API_KEY' if tok.startswith('sk-ant-api') else 'CLAUDE_CODE_OAUTH_TOKEN']=tok
             pr=PROMPT.format(naam=naam,uit=meta.get('uit',''),score=meta.get('score',''))
-            r=subprocess.run(['claude','-p',pr,'--allowedTools','Read','Bash(curl:*)','--max-turns','60'],cwd=BASIS,env=env,capture_output=True,text=True,timeout=2400)
-            if not bezig['naam']: st('Claude kon geen keuze doorgeven: '+(r.stderr or r.stdout)[-250:],-1)
+            CHAT[naam]={'ev':[],'in':0,'uit':0,'cache':0,'ctx':0}
+            p=subprocess.Popen(['claude','-p',pr,'--model',MODEL,'--output-format','stream-json','--verbose','--allowedTools','Read','Bash(curl:*)','--max-turns','60'],cwd=BASIS,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            t0=time.time()
+            for regel in p.stdout:
+                verwerk(naam,regel)
+                if time.time()-t0>2400: p.kill(); break
+            p.wait()
+            try: json.dump(CHAT[naam],open(f'{UIT}/{naam}/chat.json','w'))
+            except Exception: pass
+            if not bezig['naam'] and p.returncode:
+                letste=[x['t'] for x in CHAT[naam]['ev'][-2:]]; st('Claude kon geen keuze doorgeven: '+' | '.join(letste)[-250:],-1)
         except Exception as e: st('Fout: '+str(e)[:250],-1)
         finally: cbezig['naam']=None
     threading.Thread(target=w,daemon=True).start(); return None
@@ -65,6 +100,10 @@ class H(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Content-Length',str(os.path.getsize(f))); self.end_headers()
                 with open(f,'rb') as fh: shutil.copyfileobj(fh,self.wfile)
                 return
+        m=re.match(r'^/api/chat/([^/]+)$',p)
+        if m:
+            q=urlparse(self.path).query; van=int(q.split('van=')[1]) if 'van=' in q else 0
+            return self.send(200,json.dumps(chatstand(m.group(1),van)))
         m=re.match(r'^/api/lijst/([^/]+)$',p)
         if m:
             d=f'{UIT}/{m.group(1)}'; return self.send(200,json.dumps(sorted(os.listdir(d)) if os.path.isdir(d) else []))
