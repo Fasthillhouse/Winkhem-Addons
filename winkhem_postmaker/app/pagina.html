@@ -19,7 +19,7 @@ button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;pa
 <div class="k" id="st" hidden><h2 id="stt">Bezig...</h2><div class="bar"><i id="pb"></i></div></div>
 <div class="k" id="trm" hidden><button id="tb" style="margin:0;width:auto;padding:8px 14px;font-size:14px">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t" id="tp" hidden></div></div>
 <div class="k" id="res" hidden><h2>Klaar</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><p><a id="bs" target="_blank">Bijschrift</a></p><p style="color:var(--mu);font-size:14px">Houd een foto of video ingedrukt om hem op te slaan, of gebruik de links.</p><div id="ln"></div></div>
-</div><script>
+<p style="text-align:center;color:var(--mu);font-size:13px;margin:4px 0 0">Winkhem postmaker · versie __VERSIE__</p></div><script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
 $('f').onchange=e=>{bestanden=[...e.target.files];$('lst').textContent=bestanden.length+' bestanden gekozen'};
 async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;$('snel').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
