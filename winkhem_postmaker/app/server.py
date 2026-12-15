@@ -75,7 +75,8 @@ def start(naam,meta):
 def status(naam):
     try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=naam in (bezig['naam'],cbezig['naam']); return s
     except Exception: return {'tekst':'nog niet gestart','pct':0,'bezig':False}
-PAGINA=open(HERE+'/pagina.html').read()
+VERSIE=open(HERE+'/versie.txt').read().strip()
+PAGINA=open(HERE+'/pagina.html').read().replace('__VERSIE__',VERSIE)
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def send(self,code,body,ct='application/json'):
