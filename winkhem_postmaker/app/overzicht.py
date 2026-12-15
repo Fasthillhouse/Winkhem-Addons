@@ -20,7 +20,7 @@ def zoek(i):
     return i
 for i in range(len(paden)):
     for j in range(i+1,len(paden)):
-        if np.abs(KL[i]-KL[j]).mean()<=16: ouder[zoek(j)]=zoek(i)
+        if M.zelfde(KL[i],KL[j]): ouder[zoek(j)]=zoek(i)
 gnr={}; GR=[]
 for i in range(len(paden)):
     r=zoek(i); gnr.setdefault(r,len(gnr)+1); GR.append(gnr[r])
