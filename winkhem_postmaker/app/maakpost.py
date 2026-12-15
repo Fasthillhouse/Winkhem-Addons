@@ -37,7 +37,8 @@ def kies_fotos(paden,uitsluit=()):
     if not A: raise RuntimeError('geen bruikbare foto\'s')
     med=np.median([a['scherp'] for a in A])
     for a in A: a['score']=a['scherp']/med
-    def uniek(a,gekozen): return all(np.abs(a['klein']-b['klein']).mean()>14 for b in gekozen)
+    for a in A: a['k2']=klein_van(a['pad'])
+    def uniek(a,gekozen): return not any(zelfde(a['k2'],b['k2']) for b in gekozen)
     team=sorted([a for a in A if a['n']>=5],key=lambda a:-a['score'])
     eind=[];
     for a in team:
@@ -164,12 +165,16 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
     return cum,len(sel)
 # ---------- hoofd ----------
 def klein_van(p):
-    return np.asarray(ImageOps.exif_transpose(Image.open(p).convert('L')).resize((16,16)),dtype=np.float32)
+    a=np.asarray(ImageOps.exif_transpose(Image.open(p).convert('L')).resize((48,64)),dtype=np.float32)
+    return cv2.GaussianBlur(a,(5,5),0)
+def zelfde(a,b):
+    # zelfde opname (serie vlak na elkaar): achtergrond en opstelling vrijwel gelijk, alleen spelers bewegen een beetje
+    d=np.abs(a-b); return float(np.median(d))<=9.0 and float((d<14).mean())>=0.63
 def ontdubbel(cover,actie,eind):
     gezien=[klein_van(cover['pad'])]; weg=0
     def uniek(a):
         k=klein_van(a['pad'])
-        if all(np.abs(k-g).mean()>16 for g in gezien): gezien.append(k); return True
+        if not any(zelfde(k,g) for g in gezien): gezien.append(k); return True
         return False
     a2=[]
     for a in actie:
