@@ -1,5 +1,5 @@
 name: "Winkhem postmaker"
-version: "1.0.0"
+version: "1.0.1"
 slug: winkhem_postmaker
 description: "Uploadpagina en renderer voor de Instagram-posts van Winkhem"
 arch: [aarch64, amd64]
