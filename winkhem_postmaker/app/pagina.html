@@ -1,39 +1,94 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Winkhem postmaker</title>
 <style>
-:root{--bg:#f4f6fb;--fg:#0b1a4a;--card:#fff;--ac:#1d4ed8;--mu:#5b6785;--ge:#f5c542}
-@media(prefers-color-scheme:dark){:root{--bg:#0a1230;--fg:#eef2ff;--card:#122055;--mu:#a9b6dd}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:16px}
-.c{max-width:640px;margin:0 auto;display:grid;gap:14px}.k{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 2px 10px #0002}
-h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}label{display:block;font-size:14px;color:var(--mu);margin-top:8px}
-input[type=text]{width:100%;padding:10px;border-radius:10px;border:1px solid #8a96c0;background:transparent;color:inherit;font:inherit}
-button{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:600 16px system-ui;margin-top:12px;width:100%}
-button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;padding:26px;text-align:center;color:var(--mu)}
-.bar{height:10px;background:#8a96c033;border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .6s}.bar i.bz{background-image:linear-gradient(90deg,#fff3 0 25%,transparent 25% 50%,#fff3 50% 75%,transparent 75%);background-size:28px 100%;animation:str 1s linear infinite}@keyframes str{to{background-position:28px 0}}
-.t{background:#0d1117;border-radius:12px;padding:10px;max-height:380px;overflow:auto;font:13px/1.45 ui-monospace,monospace}.t div{margin:6px 0;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-word}.t .claude{background:var(--ge);color:#1a1a1a;font-family:system-ui,sans-serif;font-size:14px}.t .tool{color:#7ee787}.t .res{color:#8b949e}.tel{font-size:13px;color:var(--mu);margin:8px 0}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g img{width:100%;border-radius:8px}video{width:100%;border-radius:10px}a{color:var(--ac)}
-</style></head><body><div class="c">
-<h1>Winkhem postmaker</h1>
-<div class="k"><h2>1. Foto's en video's</h2><label class="drop" id="drop">Tik of sleep hier je foto's en video's<input id="f" type="file" multiple accept="image/*,video/*" hidden></label><div id="lst" style="font-size:14px;color:var(--mu);margin-top:6px"></div><div class="bar"><i id="ub"></i></div></div>
-<div class="k"><h2>2. De wedstrijd</h2>
-<label>Tegenstander</label><input type="text" id="uit" value="DES HS 2"><label>Uitslag</label><input type="text" id="score" value="4 – 0"><label>Naam van de wedstrijd (map)</label><input type="text" id="naam">
-<button id="go">Maak de post (Claude kiest de beste)</button><button id="snel" style="background:transparent;color:var(--ac);border:2px solid var(--ac)">Snelle versie (programma kiest zelf)</button></div>
-<div class="k" id="st" hidden><h2 id="stt">Bezig...</h2><div class="bar"><i id="pb"></i></div></div>
-<div class="k" id="trm" hidden><button id="tb" style="margin:0;width:auto;padding:8px 14px;font-size:14px">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t" id="tp" hidden></div></div>
-<div class="k" id="res" hidden><h2>Klaar</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><p><a id="bs" target="_blank">Bijschrift</a></p><p style="color:var(--mu);font-size:14px">Houd een foto of video ingedrukt om hem op te slaan, of gebruik de links.</p><div id="ln"></div></div>
-<p style="text-align:center;color:var(--mu);font-size:13px;margin:4px 0 0">Winkhem postmaker · versie __VERSIE__</p></div><script>
+@font-face{font-family:Poppins;font-weight:700;src:url(/assets/Poppins-Bold.ttf)}@font-face{font-family:Poppins;font-weight:500;src:url(/assets/Poppins-Medium.ttf)}
+:root{color-scheme:dark;--bg:#060d29;--card:#ffffff0d;--bd:#ffffff1f;--fg:#eef2ff;--mu:#9fb0e0;--ac:#3b82f6;--ac2:#1d4ed8;--ge:#ffce54;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--fg);font:15px/1.5 Poppins,system-ui,sans-serif;font-weight:500;background:radial-gradient(1200px 600px at 80% -10%,#1d4ed855,transparent 60%),radial-gradient(900px 500px at -10% 20%,#ffce5414,transparent 55%),var(--bg);padding:18px 16px 40px}
+.w{max-width:720px;margin:0 auto;display:grid;gap:16px}
+.top{display:flex;align-items:center;gap:14px}.top img{height:54px}.top h1{font-size:20px;margin:0;font-weight:700;line-height:1.15}.top small{color:var(--mu);font-weight:500}
+.ver{margin-left:auto;font-size:12px;color:var(--ge);border:1px solid #ffce5455;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.k{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;backdrop-filter:blur(14px);box-shadow:0 10px 30px #0006}
+h2{font-size:15px;margin:0 0 12px;font-weight:700;display:flex;align-items:center;gap:8px}h2 .n{width:24px;height:24px;border-radius:50%;background:var(--ge);color:#14214f;display:grid;place-items:center;font-size:13px}
+label.l{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+input[type=text]{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--bd);background:#0a153f;color:var(--fg);font:inherit}
+input[type=text]:focus{outline:2px solid var(--ac)}
+.drop{display:block;border:2px dashed #9fb0e066;border-radius:16px;padding:26px 12px;text-align:center;color:var(--mu);cursor:pointer;transition:.2s}.drop:hover,.drop.h{border-color:var(--ge);color:var(--fg);background:#ffce5410}
+.drop b{display:block;font-size:30px;margin-bottom:2px}.fl{font-size:13px;color:var(--mu);margin-top:8px}
+.btn{width:100%;border:0;border-radius:14px;padding:13px 18px;font:700 15px Poppins,system-ui;color:#fff;cursor:pointer;margin-top:12px;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 18px #1d4ed888}
+.btn.s{background:transparent;border:1.5px solid var(--bd);box-shadow:none;color:var(--mu);font-weight:500;margin-top:8px;padding:10px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{height:8px;background:#ffffff14;border-radius:6px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#60a5fa);transition:width .6s;border-radius:6px}
+.bar i.bz{background-image:linear-gradient(90deg,#fff3 0 25%,transparent 25% 50%,#fff3 50% 75%,transparent 75%),linear-gradient(90deg,var(--ac),#60a5fa);background-size:28px 100%,100% 100%;animation:str 1s linear infinite}@keyframes str{to{background-position:28px 0,0 0}}
+.vr{display:flex;gap:18px;align-items:center}.ring{position:relative;width:104px;height:104px;flex:none}.ring svg{transform:rotate(-90deg)}.ring .c{position:absolute;inset:0;display:grid;place-items:center;font:700 22px Poppins}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}.ring .a{stroke:#ffffff1a}.ring .b{stroke:var(--ac);transition:stroke-dashoffset .6s}
+.vt{flex:1;min-width:0}.vt .t{font-weight:700;font-size:16px;line-height:1.3}.vt .m{color:var(--mu);font-size:12.5px;margin-top:4px}
+.st{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:16px 0 4px}.st div{text-align:center;font-size:10.5px;color:var(--mu);position:relative}
+.st div:before{content:'';display:block;width:14px;height:14px;border-radius:50%;margin:0 auto 4px;background:#ffffff22}.st div.d{color:var(--ok)}.st div.d:before{background:var(--ok)}.st div.nu{color:var(--ge)}.st div.nu:before{background:var(--ge);box-shadow:0 0 0 5px #ffce5433;animation:pl 1.2s infinite}@keyframes pl{50%{box-shadow:0 0 0 9px #ffce5400}}
+.lg{margin-top:12px;max-height:150px;overflow:auto;font-size:12px;color:var(--mu);border-top:1px solid var(--bd);padding-top:8px}.lg div{padding:2px 0;display:flex;gap:8px}.lg time{color:#6f82bb;flex:none}
+.sy{display:flex;gap:10px}.sy>div{flex:1;text-align:center;background:#ffffff08;border-radius:14px;padding:10px 6px}.sy .ring{width:70px;height:70px;margin:0 auto}.sy .ring circle{stroke-width:8}.sy .ring .c{font-size:14px}.sy small{display:block;color:var(--mu);font-size:11.5px;margin-top:4px}
+.t2{background:#050a1f;border-radius:14px;padding:10px;max-height:400px;overflow:auto;font:12.5px/1.45 ui-monospace,monospace;margin-top:10px}.t2 div{margin:6px 0;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
+.t2 .claude{background:var(--ge);color:#1a1a1a;font-family:Poppins,system-ui;font-size:13.5px}.t2 .tool{color:#7ee787}.t2 .res{color:#8b949e}
+.tel{font-size:12px;color:var(--mu);margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}.tel b{color:var(--ge)}
+video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.g a{position:relative;display:block}.g img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.g em{position:absolute;left:6px;top:6px;background:#000a;color:#fff;font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px}
+.ln{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.ln a{font-size:12.5px;color:var(--fg);border:1px solid var(--bd);border-radius:99px;padding:5px 12px;text-decoration:none;background:#ffffff0a}.ln a:hover{border-color:var(--ge)}
+.foot{text-align:center;color:#6f82bb;font-size:12px}[hidden]{display:none!important}
+@media(max-width:440px){.vr{flex-direction:column;text-align:center}.st div{font-size:9.5px}}
+</style></head><body><div class="w">
+<div class="top"><img src="/assets/winkhem_logo_wit.png" alt="Winkhem"><div><h1>Postmaker</h1><small>Instagram-posts van de wedstrijd</small></div><span class="ver">v __VERSIE__</span></div>
+
+<div class="k" id="nw"><h2><span class="n">1</span>Foto's en video's</h2>
+<label class="drop" id="drop"><b>⬆</b>Tik of sleep hier je foto's en video's<input id="f" type="file" multiple accept="image/*,video/*" hidden></label>
+<div class="fl" id="lst"></div><div class="bar"><i id="ub"></i></div>
+<h2 style="margin-top:20px"><span class="n">2</span>De wedstrijd</h2>
+<label class="l">Tegenstander</label><input type="text" id="uit" value="DES HS 2">
+<label class="l">Uitslag</label><input type="text" id="score" value="4 – 0">
+<label class="l">Naam van de wedstrijd (map)</label><input type="text" id="naam">
+<button class="btn" id="go">Maak de post — Claude kiest de beste</button>
+<button class="btn s" id="snel">Snelle versie — het programma kiest zelf</button></div>
+
+<div class="k" id="st" hidden><h2>Voortgang</h2>
+<div class="vr"><div class="ring"><svg width="104" height="104" viewBox="0 0 104 104"><circle class="a" cx="52" cy="52" r="44"/><circle class="b" id="rg" cx="52" cy="52" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div class="c" id="pt">0%</div></div>
+<div class="vt"><div class="t" id="stt">Bezig…</div><div class="m" id="stm"></div><div class="bar"><i id="pb"></i></div></div></div>
+<div class="st" id="stp"><div>Claude kiest</div><div>Afbeeldingen</div><div>Fragmenten</div><div>Samenvoegen</div><div>Afwerken</div><div>Klaar</div></div>
+<div class="lg" id="lg"></div></div>
+
+<div class="k"><h2>Systeem (de Pi)</h2><div class="sy">
+<div><div class="ring"><svg width="70" height="70" viewBox="0 0 70 70"><circle class="a" cx="35" cy="35" r="29"/><circle class="b" id="cg" cx="35" cy="35" r="29" stroke-dasharray="182.2" stroke-dashoffset="182.2"/></svg><div class="c" id="cp">–</div></div><small>Processor</small></div>
+<div><div class="ring"><svg width="70" height="70" viewBox="0 0 70 70"><circle class="a" cx="35" cy="35" r="29"/><circle class="b" id="rgm" cx="35" cy="35" r="29" stroke-dasharray="182.2" stroke-dashoffset="182.2"/></svg><div class="c" id="rp">–</div></div><small id="rt">Geheugen</small></div>
+<div><div class="ring"><svg width="70" height="70" viewBox="0 0 70 70"><circle class="a" cx="35" cy="35" r="29"/><circle class="b" id="tg" cx="35" cy="35" r="29" stroke-dasharray="182.2" stroke-dashoffset="182.2"/></svg><div class="c" id="tp2">–</div></div><small>Temperatuur</small></div></div></div>
+
+<div class="k" id="trm" hidden><h2>Claude</h2><button class="btn s" id="tb" style="margin:0">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t2" id="tp" hidden></div></div>
+
+<div class="k" id="res" hidden><h2>Klaar om te plaatsen</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><div class="ln" id="ln"></div></div>
+<div class="foot">Winkhem postmaker · versie __VERSIE__</div>
+</div><script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
-$('f').onchange=e=>{bestanden=[...e.target.files];$('lst').textContent=bestanden.length+' bestanden gekozen'};
+const ring=(id,p,len)=>$(id).style.strokeDashoffset=len*(1-Math.min(Math.max(p,0),100)/100);
+function bestandenKies(l){bestanden=[...l];const mb=bestanden.reduce((a,f)=>a+f.size,0)/1048576;$('lst').textContent=bestanden.length+' bestanden gekozen ('+mb.toFixed(0)+' MB)'}
+$('f').onchange=e=>bestandenKies(e.target.files);
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('h')}));['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('h')}));$('drop').addEventListener('drop',e=>bestandenKies(e.dataTransfer.files));
 async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;$('snel').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
- for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));let vorig=0;x.upload.onprogress=e=>{$('ub').style.width=((klaar+e.loaded)/tot*100)+'%'};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
- await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})}).then(async r=>{if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;throw 0}});$('st').hidden=false;$('trm').hidden=false;volg(naam)}
+ $('st').hidden=false;$('trm').hidden=false;$('stt').textContent='Bestanden uploaden…';
+ for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));x.upload.onprogress=e=>{const p=(klaar+e.loaded)/tot*100;$('ub').style.width=p+'%';$('pb').style.width=p+'%';$('stm').textContent=f.name};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
+ const r=await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})});if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;return}
+ cn=0;$('tp').innerHTML='';volg(naam)}
 $('go').onclick=()=>maak('claude');$('snel').onclick=()=>maak('auto');
-let cn=0,ctl=null,ctn='';
+const fase=(p,t)=>p>=100?6:p>=90?5:p>=70?4:p>=20?3:(p>=10||/afbeeld/i.test(t))?2:1;
+const fm=s=>{s=Math.max(0,Math.round(s));return s>=60?Math.floor(s/60)+' min '+(s%60)+' s':s+' s'};
+let cn=0,vt=null,lastS=null,lastT=0;
+setInterval(()=>{if(!lastS||!lastS.bezig)return;const d=(Date.now()-lastT)/1000;$('stm').textContent='Totaal bezig: '+fm(lastS.nu+d-lastS.begin)+'  ·  deze stap: '+fm(lastS.nu+d-lastS.tijd)},1000);
+async function volg(naam){clearTimeout(vt);let s;try{s=await (await fetch('/api/status/'+naam)).json()}catch(e){vt=setTimeout(()=>volg(naam),3000);return}
+ lastS=s;lastT=Date.now();$('st').hidden=false;$('trm').hidden=false;const p=Math.max(s.pct,0);$('stt').textContent=s.tekst;$('pt').textContent=(s.pct<0?'!':Math.round(p)+'%');ring('rg',p,276.5);$('pb').style.width=Math.max(p,2)+'%';$('pb').className=s.bezig&&s.pct<100?'bz':'';
+ const fz=fase(p,s.tekst);[...$('stp').children].forEach((d,i)=>d.className=i+1<fz||s.pct==100?'d':i+1==fz?'nu':'');
+ $('lg').innerHTML=(s.log||[]).slice(-12).reverse().map(l=>'<div><time>'+new Date(l.tijd*1000).toLocaleTimeString('nl',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</time><span>'+l.t+'</span></div>').join('');
+ chat(naam);
+ if(s.pct==100){$('stm').textContent='Klaar in '+fm(s.tijd-s.begin);const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f);$('res').hidden=false;$('vid').src=u('02_video.mp4');
+  const fo=l.filter(f=>f.endsWith('.jpg'));$('gr').innerHTML=fo.map(f=>`<a href="${u(f)}" target="_blank"><img src="${u(f)}"><em>${f.slice(0,2)}</em></a>`).join('');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join('');$('go').disabled=false;$('snel').disabled=false;return}
+ if(s.pct<0){$('stm').textContent='Mislukt';$('go').disabled=false;$('snel').disabled=false;return}
+ vt=setTimeout(()=>volg(naam),2000)}
 $('tb').onclick=()=>{const z=$('tp').hidden;$('tp').hidden=!z;$('tb').textContent=z?'Terminal verbergen':'Terminal tonen'};
-async function chat(naam){try{const s=await (await fetch('/api/chat/'+naam+'?van='+cn)).json();cn=s.n;const tp=$('tp');
+let chatT=null;async function chat(naam){try{const s=await (await fetch('/api/chat/'+naam+'?van='+cn)).json();cn=s.n;const tp=$('tp');
  for(const e of s.ev){const d=document.createElement('div');d.className=e.r;d.textContent=(e.r=='tool'?'$ ':e.r=='res'?'→ ':'')+e.t;tp.appendChild(d)}if(s.ev.length)tp.scrollTop=tp.scrollHeight;
- const tot=s.in+s.uit+s.cache;$('tel').textContent='Model '+(s.model||'')+' · '+tot.toLocaleString('nl')+' tokens gebruikt (uitvoer '+s.uit.toLocaleString('nl')+') · contextvenster '+s.pct+'% van 200.000'+(s.kosten?' · $'+s.kosten.toFixed(2):'');$('cb').style.width=Math.min(s.pct,100)+'%';
- if(s.n||tot)$('trm').hidden=false;if(!s.klaar)ctl=setTimeout(()=>chat(naam),2000)}catch(e){ctl=setTimeout(()=>chat(naam),3000)}}
-async function volg(naam){if(!ctl&&!cn){chat(naam)}const s=await (await fetch('/api/status/'+naam)).json();const sec=Math.max(0,Math.round(Date.now()/1000-s.tijd));const mm=Math.floor(sec/60);$('stt').textContent=s.tekst+(s.bezig&&s.pct>=0&&s.pct<100?'  ·  deze stap bezig sinds '+(mm?mm+' min ':'')+(sec%60)+' s':'');$('pb').style.width=Math.max(s.pct,3)+'%';$('pb').className=(s.bezig&&s.pct>=0&&s.pct<100)?'bz':'';
- if(s.pct==100){const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+naam+'/'+f;$('res').hidden=false;$('vid').src=u('02_video.mp4');$('gr').innerHTML=l.filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${u(f)}" download><img src="${u(f)}"></a>`).join('');$('bs').href=u('bijschrift.txt');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join(' · ');return}
- if(s.pct<0)return;setTimeout(()=>volg(naam),3000)}
-(async()=>{try{const s=await (await fetch('/api/status')).json();if(s.naam&&(s.bezig||s.pct==100||s.pct<0)){$('naam').value=s.naam;$('st').hidden=false;$('trm').hidden=false;$('go').disabled=s.bezig;$('snel').disabled=s.bezig;volg(s.naam)}}catch(e){}})();
+ const tot=s.in+s.uit+s.cache;$('tel').innerHTML='<span>Model <b>'+(s.model||'')+'</b></span><span><b>'+tot.toLocaleString('nl')+'</b> tokens gebruikt</span><span>uitvoer '+s.uit.toLocaleString('nl')+'</span><span>context <b>'+s.pct+'%</b> van 200.000</span>'+(s.kosten?'<span>$'+s.kosten.toFixed(2)+'</span>':'');$('cb').style.width=Math.min(s.pct,100)+'%'}catch(e){}}
+async function sys(){try{const s=await (await fetch('/api/systeem')).json();$('cp').textContent=Math.round(s.cpu)+'%';ring('cg',s.cpu,182.2);$('rp').textContent=Math.round(s.ram)+'%';ring('rgm',s.ram,182.2);$('rt').textContent='Geheugen '+s.ram_gb+' van '+s.ram_totaal_gb+' GB';if(s.temp!=null){$('tp2').textContent=Math.round(s.temp)+'°';ring('tg',s.temp,182.2)}}catch(e){}setTimeout(sys,2000)}sys();
+(async()=>{try{const s=await (await fetch('/api/status')).json();if(s.naam&&(s.bezig||s.pct==100||s.pct<0)){$('naam').value=s.naam;volg(s.naam)}}catch(e){}})();
 </script></body></html>
