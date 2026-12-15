@@ -5,7 +5,27 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import unquote, urlparse
 HERE=os.path.dirname(os.path.abspath(__file__)); BASIS=os.environ.get('WINKHEM_DIR','/userdata/wedstrijd'); INBOX=BASIS+'/inbox'; UIT=BASIS+'/uitvoer'
 os.makedirs(INBOX,exist_ok=True); os.makedirs(UIT,exist_ok=True)
-bezig={'naam':None}
+bezig={'naam':None}; cbezig={'naam':None}
+PROMPT=open(HERE+'/claude_prompt.md').read()
+def opties():
+    try: return json.load(open('/data/options.json'))
+    except Exception: return {}
+def claude_start(naam,meta):
+    tok=(opties().get('claude_token') or '').strip()
+    if not tok: return 'Geen Claude-token ingesteld in de add-on (Configuratie). Gebruik de snelle versie.'
+    if cbezig['naam'] or bezig['naam']: return 'Er is al een post bezig.'
+    cbezig['naam']=naam
+    def st(t,p): os.makedirs(f'{UIT}/{naam}',exist_ok=True); json.dump({'tekst':t,'pct':p,'tijd':time.time()},open(f'{UIT}/{naam}/status.json','w'))
+    def w():
+        try:
+            st('Claude bekijkt de foto\'s en video\'s en kiest de beste',3)
+            env=dict(os.environ); env['ANTHROPIC_API_KEY' if tok.startswith('sk-ant-api') else 'CLAUDE_CODE_OAUTH_TOKEN']=tok
+            pr=PROMPT.format(naam=naam,uit=meta.get('uit',''),score=meta.get('score',''))
+            r=subprocess.run(['claude','-p',pr,'--allowedTools','Read','Bash(curl:*)','--max-turns','60'],cwd=BASIS,env=env,capture_output=True,text=True,timeout=2400)
+            if not bezig['naam']: st('Claude kon geen keuze doorgeven: '+(r.stderr or r.stdout)[-250:],-1)
+        except Exception as e: st('Fout: '+str(e)[:250],-1)
+        finally: cbezig['naam']=None
+    threading.Thread(target=w,daemon=True).start(); return None
 def veilig(s): return re.sub(r'[^A-Za-z0-9._ -]','_',s)[:120].strip('. ') or 'bestand'
 def start(naam,meta):
     if bezig['naam']: return False
@@ -18,7 +38,7 @@ def start(naam,meta):
         finally: bezig['naam']=None
     threading.Thread(target=w,daemon=True).start(); return True
 def status(naam):
-    try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=bezig['naam']==naam; return s
+    try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=naam in (bezig['naam'],cbezig['naam']); return s
     except Exception: return {'tekst':'nog niet gestart','pct':0,'bezig':False}
 PAGINA=open(HERE+'/pagina.html').read()
 class H(BaseHTTPRequestHandler):
@@ -67,5 +87,8 @@ class H(BaseHTTPRequestHandler):
         if self.path!='/api/start': return self.send(404,'{}')
         meta=json.loads(self.rfile.read(int(self.headers.get('Content-Length',0))) or b'{}'); naam=veilig(meta.get('naam') or time.strftime('wedstrijd-%Y%m%d-%H%M'))
         if not os.path.isdir(f'{INBOX}/{naam}'): return self.send(400,'{"fout":"geen bestanden geupload"}')
+        if meta.get('modus')=='claude':
+            fout=claude_start(naam,meta)
+            return self.send(400 if fout else 200,json.dumps({'fout':fout} if fout else {'naam':naam,'gestart':True}))
         self.send(200 if start(naam,meta) else 409,json.dumps({'naam':naam,'gestart':True}))
 if __name__=='__main__': ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8080'))),H).serve_forever()

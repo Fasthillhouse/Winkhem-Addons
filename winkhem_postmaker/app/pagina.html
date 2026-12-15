@@ -15,15 +15,16 @@ button:disabled{opacity:.5}.drop{border:2px dashed #8a96c0;border-radius:14px;pa
 <div class="k"><h2>1. Foto's en video's</h2><label class="drop" id="drop">Tik of sleep hier je foto's en video's<input id="f" type="file" multiple accept="image/*,video/*" hidden></label><div id="lst" style="font-size:14px;color:var(--mu);margin-top:6px"></div><div class="bar"><i id="ub"></i></div></div>
 <div class="k"><h2>2. De wedstrijd</h2>
 <label>Tegenstander</label><input type="text" id="uit" value="DES HS 2"><label>Uitslag</label><input type="text" id="score" value="4 – 0"><label>Naam van de wedstrijd (map)</label><input type="text" id="naam">
-<button id="go">Maak de post</button></div>
+<button id="go">Maak de post (Claude kiest de beste)</button><button id="snel" style="background:transparent;color:var(--ac);border:2px solid var(--ac)">Snelle versie (programma kiest zelf)</button></div>
 <div class="k" id="st" hidden><h2 id="stt">Bezig...</h2><div class="bar"><i id="pb"></i></div></div>
 <div class="k" id="res" hidden><h2>Klaar</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><p><a id="bs" target="_blank">Bijschrift</a></p><p style="color:var(--mu);font-size:14px">Houd een foto of video ingedrukt om hem op te slaan, of gebruik de links.</p><div id="ln"></div></div>
 </div><script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
 $('f').onchange=e=>{bestanden=[...e.target.files];$('lst').textContent=bestanden.length+' bestanden gekozen'};
-$('go').onclick=async()=>{if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
+async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;$('snel').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
  for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));let vorig=0;x.upload.onprogress=e=>{$('ub').style.width=((klaar+e.loaded)/tot*100)+'%'};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
- await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value})});$('st').hidden=false;volg(naam)};
+ await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})}).then(async r=>{if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;throw 0}});$('st').hidden=false;volg(naam)}
+$('go').onclick=()=>maak('claude');$('snel').onclick=()=>maak('auto');
 async function volg(naam){const s=await (await fetch('/api/status/'+naam)).json();$('stt').textContent=s.tekst;$('pb').style.width=Math.max(s.pct,3)+'%';
  if(s.pct==100){const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+naam+'/'+f;$('res').hidden=false;$('vid').src=u('02_video.mp4');$('gr').innerHTML=l.filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${u(f)}" download><img src="${u(f)}"></a>`).join('');$('bs').href=u('bijschrift.txt');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join(' · ');return}
  if(s.pct<0)return;setTimeout(()=>volg(naam),3000)}
