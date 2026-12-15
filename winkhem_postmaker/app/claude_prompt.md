@@ -13,7 +13,8 @@ STAPPEN
    - Een foto komt maar een keer voor in de post (dus niet als voorkant en ook als actiefoto).
    - Video-momenten liggen minstens 10 seconden uit elkaar, en nooit twee keer hetzelfde moment uit dezelfde rally. Geef per aanval de tijd van de klap zelf; de aanval laat het programma lang uitlopen.
    - In totaal maximaal 20 beelden in de post (voorkant, video, actiefoto's en eindfoto samen).
-4. Start de productie met EEN aanroep:
-   curl -s -X POST localhost:8080/api/start -d '{{"naam":"{naam}","uit":"{uit}","score":"{score}","modus":"render","keuze":{{"cover":{{"pad":"x.jpeg","fx":0.5,"fy":0.25}},"actie":[{{"pad":"a.jpeg","fx":0.55,"fy":0.3}}, ...],"eind":["team1.jpeg","team2.jpeg"],"clips":[{{"video":"v.mp4","t":12.2}}, ...]}}}}'
+4. Schrijf het bijschrift (wordt het veld "bijschrift" in de keuze) zelf, in het Nederlands, 120 tot 200 woorden, speels en enthousiast, met emoji's. Beschrijf kort de wedstrijd ({score} tegen {uit}) en wat je in de foto's en video's zag (mooie aanvallen, blokken, teamgeest), nodig uit om gratis mee te trainen via winkhem.nl, bedank onze shirtsponsor Caraad Belastingadviseurs en de tegenstander, noem @winkhem_volleybal en sluit af met 8 tot 12 passende hashtags (o.a. #winkhem #volleybal #winsum #groningen #heren1 #meetrainen). Schrijf nieuwe regels als \n. BELANGRIJK voor het curl-commando: gebruik in het bijschrift geen rechte enkele aanhalingstekens (') en geen rechte dubbele aanhalingstekens ("); gebruik ’ of herformuleer.
+5. Start de productie met EEN aanroep (met je bijschrift in het veld bijschrift):
+   curl -s -X POST localhost:8080/api/start -d '{{"naam":"{naam}","uit":"{uit}","score":"{score}","modus":"render","keuze":{{"cover":{{"pad":"x.jpeg","fx":0.5,"fy":0.25}},"actie":[{{"pad":"a.jpeg","fx":0.55,"fy":0.3}}, ...],"eind":["team1.jpeg","team2.jpeg"],"clips":[{{"video":"v.mp4","t":12.2}}, ...],"bijschrift":"..."}}}}'
    pad en video zijn bestandsnamen in de inboxmap. Daarna ben je klaar: de rest gebeurt automatisch. Wacht niet op het resultaat.
 Regels: geen tekst op de foto's of in de video, natuurlijke kleuren. Doe verder niets.
