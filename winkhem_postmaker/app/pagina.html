@@ -24,7 +24,7 @@ const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrij
 $('f').onchange=e=>{bestanden=[...e.target.files];$('lst').textContent=bestanden.length+' bestanden gekozen'};
 async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestanden');$('go').disabled=true;$('snel').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=bestanden.reduce((a,f)=>a+f.size,0),klaar=0;
  for(const f of bestanden){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));let vorig=0;x.upload.onprogress=e=>{$('ub').style.width=((klaar+e.loaded)/tot*100)+'%'};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
- await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})}).then(async r=>{if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;throw 0}});$('st').hidden=false;volg(naam)}
+ await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus})}).then(async r=>{if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;throw 0}});$('st').hidden=false;$('trm').hidden=false;volg(naam)}
 $('go').onclick=()=>maak('claude');$('snel').onclick=()=>maak('auto');
 let cn=0,ctl=null,ctn='';
 $('tb').onclick=()=>{const z=$('tp').hidden;$('tp').hidden=!z;$('tb').textContent=z?'Terminal verbergen':'Terminal tonen'};
@@ -35,4 +35,5 @@ async function chat(naam){try{const s=await (await fetch('/api/chat/'+naam+'?van
 async function volg(naam){if(!ctl&&!cn){chat(naam)}const s=await (await fetch('/api/status/'+naam)).json();$('stt').textContent=s.tekst;$('pb').style.width=Math.max(s.pct,3)+'%';
  if(s.pct==100){const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+naam+'/'+f;$('res').hidden=false;$('vid').src=u('02_video.mp4');$('gr').innerHTML=l.filter(f=>f.endsWith('.jpg')).map(f=>`<a href="${u(f)}" download><img src="${u(f)}"></a>`).join('');$('bs').href=u('bijschrift.txt');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join(' · ');return}
  if(s.pct<0)return;setTimeout(()=>volg(naam),3000)}
+(async()=>{try{const s=await (await fetch('/api/status')).json();if(s.naam&&(s.bezig||s.pct==100||s.pct<0)){$('naam').value=s.naam;$('st').hidden=false;$('trm').hidden=false;$('go').disabled=s.bezig;$('snel').disabled=s.bezig;volg(s.naam)}}catch(e){}})();
 </script></body></html>
