@@ -8,7 +8,7 @@ from PIL import Image, ImageOps, ImageEnhance
 BASIS=os.environ.get('WINKHEM_DIR','/userdata/wedstrijd'); UIT=BASIS+'/uitvoer'; LICHT=os.environ.get('WINKHEM_LICHT')=='1'
 def run(cmd):
     r=subprocess.run(cmd,capture_output=True,text=True)
-    if r.returncode: raise RuntimeError(r.stderr[-1500:])
+    if r.returncode: raise RuntimeError(f'ffmpeg code {r.returncode}: '+(r.stderr[-800:] or 'geen melding (waarschijnlijk te weinig geheugen)'))
     return r.stdout
 def status(uitdir,tekst,pct):
     json.dump({'tekst':tekst,'pct':pct,'tijd':time.time()},open(uitdir+'/status.json','w'))
@@ -109,16 +109,29 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
         if ci%2==1 or ci==len(sel)-1:
             for _ in range(2):
                 if fi<len(kleine): add(seg_foto(tmp,f'p{fi}',kleine[fi],1.0,amb),0.2); fi+=1
-    n=len(S); ins=[]
-    for p,_ in S: ins+=['-i',p]
-    vf=[];af=[]; cum=S[0][1]; vp='[0:v]'; ap='[0:a]'
-    for k in range(1,n):
-        fd=FADE[k-1]; off=cum-fd
-        vf.append(f"{vp}[{k}:v]xfade=transition=fade:duration={fd}:offset={off:.3f}[v{k}]"); af.append(f"{ap}[{k}:a]acrossfade=d={fd}:c1=tri:c2=tri[a{k}]")
-        vp=f'[v{k}]'; ap=f'[a{k}]'; cum+=S[k][1]-fd
-    af.append(f"{ap}acompressor=threshold=-22dB:ratio=2.5:attack=15:release=200:makeup=3,alimiter=limit=0.89[aout]")
+    def join(items,fades,out,crf='20'):
+        # items: [(pad,duur)], fades: fade tussen item k en k+1; geeft (pad,duur)
+        n=len(items); ins=[]
+        for p,_ in items: ins+=['-i',p]
+        vf=[];af=[]; cum=items[0][1]; vp='[0:v]'; ap='[0:a]'
+        for k in range(1,n):
+            fd=fades[k-1]; off=cum-fd
+            vf.append(f"{vp}[{k}:v]xfade=transition=fade:duration={fd}:offset={off:.3f}[v{k}]"); af.append(f"{ap}[{k}:a]acrossfade=d={fd}:c1=tri:c2=tri[a{k}]")
+            vp=f'[v{k}]'; ap=f'[a{k}]'; cum+=items[k][1]-fd
+        run(['ffmpeg','-v','error','-y','-filter_complex_threads','1']+ins+['-filter_complex',';'.join(vf+af),'-map',vp,'-map',ap,'-c:v','libx264','-crf',crf,'-preset',('veryfast' if LICHT else 'medium'),'-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',out])
+        return (out,cum)
+    def join_alles(items,fades,out,niveau=0):
+        if len(items)<=5: return join(items,fades,out)
+        groepen=[];gf=[];i=0
+        while i<len(items):
+            j=min(i+4,len(items)); g=items[i:j]
+            groepen.append(join(g,fades[i:j-1],f'{tmp}/g{niveau}_{len(groepen)}.mp4') if len(g)>1 else g[0])
+            gf.append(fades[j-1] if j-1<len(fades) else 0.25); i=j
+        return join_alles(groepen,gf[:-1],out,niveau+1)
     ruw=tmp+'/ruw.mp4'
-    run(['ffmpeg','-v','error','-y']+ins+['-filter_complex',';'.join(vf+af),'-map',vp,'-map','[aout]','-c:v','libx264','-crf','20','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k',ruw])
+    cum=join_alles(S,FADE[:len(S)-1],ruw)[1]
+    # compressor op het geluid
+    run(['ffmpeg','-v','error','-y','-i',ruw,'-c:v','copy','-af','acompressor=threshold=-22dB:ratio=2.5:attack=15:release=200:makeup=3,alimiter=limit=0.89','-c:a','aac','-b:a','192k',tmp+'/ruw2.mp4']); ruw=tmp+'/ruw2.mp4'
     cb('Geluid en logo toevoegen',80)
     # loudness in twee stappen (-14 LUFS)
     m=subprocess.run(['ffmpeg','-v','info','-i',ruw,'-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
