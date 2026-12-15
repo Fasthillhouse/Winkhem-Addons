@@ -28,7 +28,7 @@ input[type=text]:focus{outline:2px solid var(--ac)}
 .t2{background:#050a1f;border-radius:14px;padding:10px;max-height:400px;overflow:auto;font:12.5px/1.45 ui-monospace,monospace;margin-top:10px}.t2 div{margin:6px 0;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
 .t2 .claude{background:var(--ge);color:#1a1a1a;font-family:Poppins,system-ui;font-size:13.5px}.t2 .tool{color:#7ee787}.t2 .res{color:#8b949e}
 .tel{font-size:12px;color:var(--mu);margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}.tel b{color:var(--ge)}
-video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.g a{position:relative;display:block}.g img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.g em{position:absolute;left:6px;top:6px;background:#000a;color:#fff;font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px}
+textarea{width:100%;padding:13px;border-radius:14px;border:1px solid var(--bd);background:#0a153f;color:var(--fg);font:inherit;font-size:14px;line-height:1.55;resize:vertical}textarea:focus{outline:2px solid var(--ac)}.g a.d{position:absolute;right:6px;bottom:6px;left:auto;top:auto;background:var(--ac2);color:#fff;border-radius:99px;font-size:12px;padding:3px 9px;text-decoration:none;aspect-ratio:auto}video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.g a{position:relative;display:block}.g img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.g em{position:absolute;left:6px;top:6px;background:#000a;color:#fff;font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px}
 .ln{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.ln a{font-size:12.5px;color:var(--fg);border:1px solid var(--bd);border-radius:99px;padding:5px 12px;text-decoration:none;background:#ffffff0a}.ln a:hover{border-color:var(--ge)}
 .foot{text-align:center;color:#6f82bb;font-size:12px}[hidden]{display:none!important}
 @media(max-width:440px){.vr{flex-direction:column;text-align:center}.st div{font-size:9.5px}}
@@ -58,7 +58,11 @@ video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:
 
 <div class="k" id="trm" hidden><h2>Claude</h2><button class="btn s" id="tb" style="margin:0">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t2" id="tp" hidden></div></div>
 
-<div class="k" id="res" hidden><h2>Klaar om te plaatsen</h2><video id="vid" controls playsinline></video><div class="g" id="gr"></div><div class="ln" id="ln"></div></div>
+<div class="k" id="res" hidden><h2>Klaar om te plaatsen</h2>
+<button class="btn" id="zipb" style="margin-top:0">⬇ Alles downloaden (zip)</button><button class="btn s" id="allb">Foto's en video los opslaan (één voor één)</button>
+<video id="vid" controls playsinline style="margin-top:14px"></video><div class="g" id="gr"></div>
+<h2 style="margin-top:22px">Bijschrift</h2><textarea id="cap" rows="14"></textarea><button class="btn" id="cpb">📋 Kopieer bijschrift</button><div class="fl" id="cpm"></div>
+<div class="ln" id="ln"></div><div class="fl" style="margin-top:10px">Tip op je telefoon: houd een foto of video ingedrukt en kies "Downloaden", of gebruik de knoppen hierboven. Daarna post je ze vanuit je galerij op Instagram in de volgorde van de nummers.</div></div>
 <div class="foot">Winkhem postmaker · versie __VERSIE__</div>
 </div><script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
@@ -82,9 +86,15 @@ async function volg(naam){clearTimeout(vt);let s;try{s=await (await fetch('/api/
  $('lg').innerHTML=(s.log||[]).slice(-12).reverse().map(l=>'<div><time>'+new Date(l.tijd*1000).toLocaleTimeString('nl',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</time><span>'+l.t+'</span></div>').join('');
  chat(naam);
  if(s.pct==100){$('stm').textContent='Klaar in '+fm(s.tijd-s.begin);const l=await (await fetch('/api/lijst/'+naam)).json();const u=f=>'/uit/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f);$('res').hidden=false;$('vid').src=u('02_video.mp4');
-  const fo=l.filter(f=>f.endsWith('.jpg'));$('gr').innerHTML=fo.map(f=>`<a href="${u(f)}" target="_blank"><img src="${u(f)}"><em>${f.slice(0,2)}</em></a>`).join('');$('ln').innerHTML=l.map(f=>`<a href="${u(f)}" download>${f}</a>`).join('');$('go').disabled=false;$('snel').disabled=false;return}
+  const fo=l.filter(f=>f.endsWith('.jpg'));$('gr').innerHTML=fo.map(f=>`<div style="position:relative"><a href="${u(f)}" target="_blank" style="display:block;position:relative"><img src="${u(f)}"><em>${f.slice(0,2)}</em></a><a class="d" href="${u(f)}?dl=1" download>⬇</a></div>`).join('');
+  $('ln').innerHTML=l.filter(f=>!f.endsWith('.json')).map(f=>`<a href="${u(f)}?dl=1" download>${f}</a>`).join('');
+  try{$('cap').value=await (await fetch(u('bijschrift.txt'))).text()}catch(e){}
+  $('zipb').onclick=()=>{location.href='/api/zip/'+encodeURIComponent(naam)};
+  $('allb').onclick=async()=>{const rij=['02_video.mp4',...fo];for(const f of rij){const a=document.createElement('a');a.href=u(f)+'?dl=1';a.download=f;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,900))}};
+  $('go').disabled=false;$('snel').disabled=false;return}
  if(s.pct<0){$('stm').textContent='Mislukt';$('go').disabled=false;$('snel').disabled=false;return}
  vt=setTimeout(()=>volg(naam),2000)}
+$('cpb').onclick=async()=>{const t=$('cap').value;try{await navigator.clipboard.writeText(t);$('cpm').textContent='Gekopieerd ✓'}catch(e){$('cap').select();$('cap').setSelectionRange(0,99999);try{document.execCommand('copy');$('cpm').textContent='Gekopieerd ✓'}catch(e2){$('cpm').textContent='Selecteer de tekst en kopieer hem zelf.'}}setTimeout(()=>$('cpm').textContent='',3000)};
 $('tb').onclick=()=>{const z=$('tp').hidden;$('tp').hidden=!z;$('tb').textContent=z?'Terminal verbergen':'Terminal tonen'};
 let chatT=null;async function chat(naam){try{const s=await (await fetch('/api/chat/'+naam+'?van='+cn)).json();cn=s.n;const tp=$('tp');
  for(const e of s.ev){const d=document.createElement('div');d.className=e.r;d.textContent=(e.r=='tool'?'$ ':e.r=='res'?'→ ':'')+e.t;tp.appendChild(d)}if(s.ev.length)tp.scrollTop=tp.scrollHeight;
