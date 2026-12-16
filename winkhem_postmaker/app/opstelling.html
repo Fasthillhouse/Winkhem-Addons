@@ -1,0 +1,270 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opstelling · Winkhem</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+.pr{display:grid;grid-template-columns:70px 1fr 150px 40px;gap:6px;margin-top:6px;align-items:center}
+.pr input{padding:8px 10px}.pr .rol{font:600 12.5px Poppins;color:var(--fg);background:var(--vak);border:1.5px solid var(--bd);border-radius:10px;padding:8px 6px;cursor:pointer}
+.pr .x{width:40px;height:38px;border-radius:10px;border:1.5px solid var(--bd);background:transparent;color:var(--mu);cursor:pointer;font-size:18px}
+@media(max-width:480px){.pr{grid-template-columns:60px 1fr 40px}.pr .rol{grid-column:1/3}}
+.veld{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#0f2a6e,#0b1d52);border:1px solid var(--bd);touch-action:pan-y}
+.speel{position:absolute;inset:12% 9% 6% 9%;border:3px solid #ffffffcc;background:#1d4ed833}.speel i{position:absolute;left:0;right:0;top:33.3%;border-top:2px solid #ffffff66}
+.net{position:absolute;left:3%;right:3%;top:9.5%;height:6px;background:repeating-linear-gradient(90deg,#fff 0 6px,#ffffff55 6px 10px);border-radius:3px}
+.netl{position:absolute;left:0;right:0;top:2.5%;text-align:center;font-size:11px;letter-spacing:.2em;color:#ffffffaa;font-weight:700}
+.pl{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:19%;text-align:center;background:none;border:0;padding:0;color:#fff;cursor:grab;font:inherit;touch-action:none;transition:left .25s,top .25s}
+.pl.sl{transition:none}
+.pl .c{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;background:#fff;color:#14214f;font-weight:700;font-size:clamp(14px,4.4vw,24px);border:3px solid transparent}
+.pl.lib .c{background:var(--ge)}.pl.leeg .c{background:#ffffff1a;color:#ffffff88;border:2px dashed #ffffff66;font-size:22px}
+.pl .nm{display:block;font-size:clamp(10px,2.6vw,13px);font-weight:700;margin-top:2px;text-shadow:0 1px 3px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.sel .c{border-color:var(--ac);box-shadow:0 0 0 4px var(--ge);transform:scale(1.08)}
+.pl.fout .c{border-color:var(--bad);box-shadow:0 0 0 4px #f8717166}
+.pl .pp{position:absolute;left:-4%;top:-8%;font-size:10px;color:#ffffffbb;font-weight:700;background:#0b1d52;border-radius:99px;padding:0 5px;z-index:2}
+.pl .sv{position:absolute;right:-2%;top:-8%;background:var(--ge);color:#14214f;font-size:10px;font-weight:700;border-radius:99px;padding:0 6px;z-index:2}
+#ov{position:absolute;z-index:3;inset:0;width:100%;height:100%;pointer-events:none}.teken .pl{pointer-events:none}.teken #ov{pointer-events:auto;cursor:crosshair;touch-action:none}
+.bank{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:38px}
+.bch{display:flex;align-items:center;gap:8px;background:var(--vak);border:2px solid transparent;border-radius:99px;padding:4px 14px 4px 5px;cursor:pointer;color:var(--fg);font:700 13px Poppins}
+.bch b{width:28px;height:28px;border-radius:50%;background:#fff;color:#14214f;display:grid;place-items:center;font-size:13px}.bch.lib b{background:var(--ge)}.bch.sel{border-color:var(--ge)}
+.fouten{font-size:13px;margin:10px 0 0;color:var(--bad)}.goed{color:var(--ok)}
+.log{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:var(--mu);display:grid;gap:3px}
+.kl{width:26px;height:26px;border-radius:50%;border:2px solid #fff8;cursor:pointer;padding:0}.kl[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 3px var(--ac)}
+</style></head><body>
+<div class="w">
+ <div class="k"><h2><span class="n">1</span>Team en spelers</h2>
+  <div class="rij sp"><div class="chips" id="teams"></div><button class="btn s k2" id="nwTeam">+ Nieuw team</button></div>
+  <div id="spelers" style="margin-top:8px"></div>
+  <div class="rij" style="margin-top:12px"><button class="btn s k2" id="nwSp">+ Speler</button><button class="btn s k2" id="voorb" hidden>Voorbeeldspelers invullen</button><button class="btn s k2" id="delTeam">Team verwijderen</button></div>
+  <p class="hint">Rollen bepalen de opstelling bij aanval en welke middenspeler de libero vervangt. Alles wordt bewaard in de postmaker.</p></div>
+
+ <div class="k"><h2><span class="n">2</span>Wedstrijd</h2>
+  <div class="rij" style="margin-bottom:10px"><div class="chips" id="docs"></div><button class="btn s k2" id="nwDoc">+ Nieuwe wedstrijd</button></div>
+  <div class="duo"><div><label class="l" for="tegen" style="margin-top:0">Tegenstander</label><input type="text" id="tegen" placeholder="Bijvoorbeeld DES HS 2" autocomplete="off">
+   <label class="l">Thuis of uit</label><div id="thuis"></div></div>
+   <div><label class="l" style="margin-top:0">Datum</label><div id="datum"></div><label class="l">Aanvang (24-uurs)</label><div id="tijd"></div></div></div>
+  <div class="rij" style="margin-top:12px"><button class="btn s k2" id="delDoc">Deze wedstrijd verwijderen</button></div></div>
+
+ <div class="k"><h2><span class="n">3</span>Opstellingsbord</h2>
+  <div class="rij sp"><div class="chips" id="sets"></div><div class="chips" id="fases"></div></div>
+  <div class="rij sp" style="margin:12px 0"><div class="step" style="flex:1;max-width:340px"><button id="rMin" aria-label="Vorige rotatie">◀</button><div class="v" id="rotNr">Rotatie 1 van 6</div><button id="rPlus" aria-label="Volgende rotatie">▶</button></div>
+   <div class="chips" id="modus"></div></div>
+  <div class="duo"><div>
+    <div class="veld" id="veld"><div class="netl">NET</div><div class="net"></div><div class="speel"><i></i></div><canvas id="ov"></canvas></div>
+    <div class="fouten" id="fouten"></div>
+    <div class="rij" id="tekTools" hidden style="margin-top:10px"><div class="chips" id="tool"></div><span id="kleuren" class="rij"></span><button class="btn s k2" id="undo">Ongedaan</button><button class="btn s k2" id="wisTek">Wis tekening</button></div>
+    <div class="rij" style="margin-top:10px"><button class="btn s k2" id="resetPos">Standaardplekken herstellen</button></div>
+    <p class="hint" id="uitleg"></p></div>
+   <div>
+    <label class="l" style="margin-top:0">Bank (tik een speler aan en daarna een plek op het veld)</label><div class="bank" id="bank"></div>
+    <div class="rij" style="margin-top:10px"><button class="btn s k2" id="auto">Automatisch vullen</button><button class="btn s k2" id="leeg">Veld leegmaken</button></div>
+    <label class="l">Libero</label><div class="chips" id="libero"></div>
+    <label class="l">Libero wisselt vanzelf voor de middenspeler achterin</label><div id="autoLib"></div>
+    <label class="l">Dit team begint met</label><div id="eerst"></div>
+    <label class="l">Wissels in deze set</label><ul class="log" id="log"></ul>
+    <label class="l" for="notitie">Notities bij deze set</label><textarea id="notitie" rows="3" placeholder="Bijvoorbeeld: opslag op de linker buitenspeler, blok op nummer 7"></textarea>
+   </div></div></div>
+
+ <div class="k"><h2><span class="n">4</span>Afbeelding om te delen</h2>
+  <div class="rij"><div class="chips" id="fmt"></div></div>
+  <div class="rij" style="margin:12px 0"><button class="btn" id="mk1">Deze opstelling</button><button class="btn s" id="mk6">Alle 6 rotaties</button></div>
+  <div class="duo"><canvas class="kv" id="kv" width="1080" height="1350"></canvas><div class="uit" id="uit"></div></div></div>
+</div>
+<script>window.WINKHEM_VERSIE='__VERSIE__'</script><script src="/static/nav.js"></script><script src="/static/ui.js"></script><script src="/static/kaarten.js"></script><script src="/static/opstellogica.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)},esc=U.esc,uid=function(){return Math.random().toString(36).slice(2,8)};
+var TEAMS=[],DOCS={},tid=null,did=null,curSet=0,rot=1,fase='opslag',modus='bewerk',sel=null,tool='pen',kleur='#ffce54',expFmt='post',lastKind='1';
+var KLEUREN=['#ffce54','#ffffff','#f87171','#60a5fa'];
+var team=function(){return TEAMS.filter(function(t){return t.id===tid})[0]};
+var doc=function(){return DOCS[did]};
+var speler=function(id){var t=team();return t&&id?t.spelers.filter(function(s){return s.id===id})[0]:null};
+var rolVan=function(id){var s=speler(id);return s?s.rol:null};
+var tms={};function wacht(k,f){clearTimeout(tms[k]);tms[k]=setTimeout(f,700)}
+var bewTeams=function(){wacht('t',function(){U.sla_op('teams',TEAMS)})},bewDocs=function(){wacht('d',function(){U.sla_op('opstellingen',DOCS)})};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+
+/* ---------- team ---------- */
+function tekenTeam(){
+  $('teams').innerHTML=TEAMS.map(function(t){return '<button class="chip" aria-pressed="'+(t.id===tid)+'" data-t="'+t.id+'">'+esc(t.naam)+'</button>'}).join('');
+  $('teams').querySelectorAll('button').forEach(function(b){b.onclick=function(){tid=b.dataset.t;U.bewaar('opst',{tid:tid});if(doc())doc().teamId=tid;schoon();tekenAlles()}});
+  var t=team();if(!t){$('spelers').innerHTML='';return}
+  $('spelers').innerHTML='<label class="l" style="margin-top:0">Teamnaam</label><input type="text" id="tnaam" value="'+esc(t.naam)+'">'+
+    t.spelers.map(function(s){return '<div class="pr" data-id="'+s.id+'"><input type="text" inputmode="numeric" maxlength="3" class="nr" value="'+esc(s.nr)+'" aria-label="Rugnummer" placeholder="Nr"><input type="text" class="nm" value="'+esc(s.naam)+'" aria-label="Naam" placeholder="Naam"><button type="button" class="rol">'+OL.ROLNAAM[s.rol]+'</button><button type="button" class="x" aria-label="Speler verwijderen">×</button></div>'}).join('');
+  $('tnaam').oninput=function(){t.naam=this.value;bewTeams();tekenTeamChips()};
+  $('spelers').querySelectorAll('.pr').forEach(function(r){var s=speler(r.dataset.id);
+    r.querySelector('.nr').oninput=function(){s.nr=this.value;bewTeams();tekenBord()};r.querySelector('.nm').oninput=function(){s.naam=this.value;bewTeams();tekenBord()};
+    r.querySelector('.rol').onclick=function(){var i=OL.ROLLEN.indexOf(s.rol);s.rol=OL.ROLLEN[(i+1)%OL.ROLLEN.length];this.textContent=OL.ROLNAAM[s.rol];bewTeams();tekenBord()};
+    r.querySelector('.x').onclick=function(){t.spelers=t.spelers.filter(function(x){return x!==s});schoon();bewTeams();bewDocs();tekenAlles()}});
+  $('voorb').hidden=t.spelers.length>0;
+}
+function tekenTeamChips(){$('teams').querySelectorAll('button').forEach(function(b){var t=TEAMS.filter(function(x){return x.id===b.dataset.t})[0];if(t)b.textContent=t.naam||'Team'})}
+$('nwTeam').onclick=function(){var t={id:uid(),naam:'Nieuw team',spelers:[]};TEAMS.push(t);tid=t.id;if(doc())doc().teamId=tid;bewTeams();tekenAlles()};
+$('delTeam').onclick=function(){if(TEAMS.length<2)return alert('Er moet minstens één team blijven.');if(!confirm('Dit team met alle spelers verwijderen?'))return;TEAMS=TEAMS.filter(function(t){return t.id!==tid});tid=TEAMS[0].id;if(doc())doc().teamId=tid;schoon();bewTeams();bewDocs();tekenAlles()};
+$('nwSp').onclick=function(){team().spelers.push({id:uid(),nr:'',naam:'',rol:'buitenspeler'});bewTeams();tekenTeam()};
+$('voorb').onclick=function(){var v=[['1','Bram','libero'],['3','Jesse','spelverdeler'],['5','Thijs','buitenspeler'],['7','Daan','midden'],['9','Milan','diagonaal'],['11','Sven','buitenspeler'],['4','Luuk','midden'],['8','Ruben','buitenspeler'],['14','Niels','diagonaal']];
+  team().spelers=v.map(function(x){return {id:uid(),nr:x[0],naam:x[1],rol:x[2]}});bewTeams();tekenAlles()};
+function schoon(){ // verwijder spelers die niet meer in het team zitten uit alle opstellingen
+  var ids={};(team()?team().spelers:[]).forEach(function(s){ids[s.id]=1});
+  Object.keys(DOCS).forEach(function(k){var d=DOCS[k];if(d.teamId!==tid)return;d.sets.forEach(function(st){st.start=st.start.map(function(x){return ids[x]?x:null});if(!ids[st.libero])st.libero=null})});
+}
+
+/* ---------- wedstrijden ---------- */
+function nieuweDoc(){
+  var d={id:uid(),teamId:tid,tegen:'',datum:U.iso(U.zaterdag()),tijd:'20:00',thuis:true,sets:[]};
+  for(var i=0;i<5;i++)d.sets.push({start:[null,null,null,null,null,null],libero:null,eerst:'serveren',autoLib:true,wissels:[],custom:{},tek:{},notitie:''});
+  DOCS[d.id]=d;did=d.id;vulStart(d.sets[0]);return d;
+}
+function liberoStd(){var t=team();var l=t?t.spelers.filter(function(s){return s.rol==='libero'})[0]:null;return l?l.id:null}
+function vulStart(set){var t=team();if(!t)return;set.start=OL.autoStart(t.spelers);set.libero=liberoStd()}
+function tekenDocs(){
+  var ds=Object.keys(DOCS).map(function(k){return DOCS[k]}).filter(function(d){return d.teamId===tid}).sort(function(a,b){return a.datum<b.datum?1:-1});
+  $('docs').innerHTML=ds.map(function(d){var dt=U.vanIso(d.datum);return '<button class="chip" aria-pressed="'+(d.id===did)+'" data-d="'+d.id+'">'+esc(d.tegen||'Nieuw')+(dt?' · '+U.kort(dt):'')+'</button>'}).join('')||'<span class="mu">Nog geen wedstrijden voor dit team.</span>';
+  $('docs').querySelectorAll('button').forEach(function(b){b.onclick=function(){did=b.dataset.d;U.bewaar('opst',{tid:tid,did:did});sel=null;curSet=0;rot=1;fase=doc().sets[0].eerst==='serveren'?'opslag':'ontvangst';tekenAlles()}});
+}
+function tekenDoc(){
+  var d=doc();if(!d)return;$('tegen').value=d.tegen;
+  U.keuze($('thuis'),[['1','Thuis'],['0','Uit']],function(){return d.thuis?'1':'0'},function(v){d.thuis=v==='1';bewDocs()});
+  U.datum($('datum'),function(){return U.vanIso(d.datum)||new Date()},function(x){d.datum=U.iso(x);bewDocs();tekenDocs()});
+  U.tijd($('tijd'),function(){return d.tijd},function(v){d.tijd=v;bewDocs()});
+}
+$('tegen').oninput=function(){doc().tegen=this.value;bewDocs();tekenDocs()};
+$('nwDoc').onclick=function(){nieuweDoc();sel=null;curSet=0;rot=1;fase='opslag';bewDocs();tekenAlles()};
+$('delDoc').onclick=function(){if(!confirm('Deze wedstrijd verwijderen?'))return;delete DOCS[did];var rest=Object.keys(DOCS).filter(function(k){return DOCS[k].teamId===tid});if(rest.length)did=rest[0];else nieuweDoc();bewDocs();tekenAlles()};
+
+/* ---------- bord ---------- */
+var drag=null;
+function toestand(){
+  var d=doc(),set=d.sets[curSet];
+  var cur=OL.veldOp(set.start,rot,set.libero,rolVan,set.autoLib!==false);
+  var pos=OL.plekken(cur,fase,rolVan),key=fase+rot,cu=set.custom[key]||{};
+  pos=pos.map(function(p,i){return cur[i]&&cu[cur[i]]?cu[cur[i]]:p});
+  return {d:d,set:set,cur:cur,pos:pos,key:key};
+}
+function tekenBord(){
+  var d=doc();if(!d||!team())return;var T=toestand(),set=T.set,cur=T.cur,pos=T.pos;
+  var ov=fase==='aanval'?{fout:{},tekst:[]}:OL.overlap(pos);
+  var veld=$('veld');veld.querySelectorAll('.pl').forEach(function(e){e.remove()});
+  cur.forEach(function(id,i){
+    var sp=speler(id),b=document.createElement('button');b.type='button';
+    b.className='pl'+(sp&&(sp.rol==='libero'||id===set.libero)?' lib':'')+(!sp?' leeg':'')+(sel&&sel.k==='c'&&sel.i===i?' sel':'')+(ov.fout[i]?' fout':'');
+    b.style.setProperty('--x',pos[i][0]+'%');b.style.setProperty('--y',pos[i][1]+'%');
+    b.setAttribute('aria-label',(sp?sp.naam+' '+sp.nr:'Lege plek')+', plek P'+(i+1));
+    b.innerHTML='<span class="pp">P'+(i+1)+'</span>'+(i===0&&fase==='opslag'?'<span class="sv">S</span>':'')+'<span class="c">'+(sp?esc(sp.nr):'+')+'</span><span class="nm">'+(sp?esc(sp.naam):'leeg')+'</span>';
+    b.onpointerdown=function(e){beginDrag(e,b,i,id,T)};
+    veld.appendChild(b);
+  });
+  $('fouten').innerHTML=ov.tekst.length?'Overlap: '+ov.tekst.map(esc).join('. ')+'.':(fase==='aanval'?'<span class="goed">Aanvalsopstelling: de overlapregel geldt hier niet.</span>':'<span class="goed">Geen overlap, de opstelling is toegestaan.</span>');
+  var inStart={};set.start.forEach(function(x){if(x)inStart[x]=1});
+  var bank=team().spelers.filter(function(s){return !inStart[s.id]});
+  $('bank').innerHTML=bank.map(function(s){return '<button type="button" class="bch'+(s.rol==='libero'?' lib':'')+(sel&&sel.k==='b'&&sel.id===s.id?' sel':'')+'" data-id="'+s.id+'"><b>'+esc(s.nr)+'</b>'+esc(s.naam)+(s.rol==='libero'?' · libero':'')+'</button>'}).join('')||'<span class="mu">Iedereen staat op het veld.</span>';
+  $('bank').querySelectorAll('button').forEach(function(b){b.onclick=function(){klik({k:'b',id:b.dataset.id})}});
+  $('rotNr').textContent='Rotatie '+rot+' van 6';
+  U.keuze($('libero'),[['','Geen']].concat(team().spelers.map(function(s){return [s.id,s.naam||('Nr '+s.nr)]})),function(){return set.libero||''},function(v){set.libero=v||null;bewDocs();tekenBord()});
+  U.keuze($('autoLib'),[['1','Aan'],['0','Uit']],function(){return set.autoLib!==false?'1':'0'},function(v){set.autoLib=v==='1';bewDocs();tekenBord()});
+  U.keuze($('eerst'),[['serveren','Serveren'],['ontvangen','Ontvangen']],function(){return set.eerst},function(v){set.eerst=v;fase=v==='serveren'?'opslag':'ontvangst';bewDocs();tekenAlles()});
+  $('log').innerHTML=set.wissels.map(function(w,i){return '<li>'+esc(w)+' <button type="button" class="btn s k2" data-w="'+i+'" style="padding:1px 8px">×</button></li>'}).join('')||'<li>Nog geen wissels.</li>';
+  $('log').querySelectorAll('button').forEach(function(b){b.onclick=function(){set.wissels.splice(+b.dataset.w,1);bewDocs();tekenBord()}});
+  $('notitie').value=set.notitie||'';
+  $('uitleg').textContent=modus==='teken'?'Teken op het veld met je vinger of muis. De tekening hoort bij deze set, fase en rotatie.':'Tik een speler aan en daarna een andere speler of iemand van de bank om te wisselen. Sleep een speler om hem anders te zetten.';
+  $('veld').classList.toggle('teken',modus==='teken');$('tekTools').hidden=modus!=='teken';
+  tekenStreken();
+}
+function klik(x){
+  if(sel&&((sel.k==='c'&&x.k==='c'&&sel.i===x.i)||(sel.k==='b'&&x.k==='b'&&sel.id===x.id))){sel=null;return tekenBord()}
+  if(!sel||(sel.k==='b'&&x.k==='b')){sel=x;return tekenBord()}
+  var set=doc().sets[curSet],a=sel,b=x;sel=null;
+  if(a.k==='c'&&b.k==='c'){var i=OL.startIndex(a.i,rot),j=OL.startIndex(b.i,rot),t=set.start[i];set.start[i]=set.start[j];set.start[j]=t}
+  else{var c=a.k==='c'?a:b,bk=a.k==='b'?a:b,idx=OL.startIndex(c.i,rot),uit=set.start[idx];
+    set.start[idx]=bk.id;
+    if(uit){var u=speler(uit),n=speler(bk.id);set.wissels.push('Rotatie '+rot+': '+(u?u.naam+' ('+u.nr+')':'?')+' eruit, '+(n?n.naam+' ('+n.nr+')':'?')+' erin')}}
+  bewDocs();tekenBord();
+}
+function beginDrag(e,b,i,id,T){
+  if(modus!=='bewerk')return;e.preventDefault();
+  var r=$('veld').getBoundingClientRect(),x0=e.clientX,y0=e.clientY,moved=false,np=null;
+  function mv(ev){if(!moved&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<8)return;moved=true;b.classList.add('sl');
+    np=[clamp(Math.round((ev.clientX-r.left)/r.width*100),6,94),clamp(Math.round((ev.clientY-r.top)/r.height*100),15,95)];b.style.setProperty('--x',np[0]+'%');b.style.setProperty('--y',np[1]+'%')}
+  function up(){window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    if(moved&&id&&np){(T.set.custom[T.key]=T.set.custom[T.key]||{})[id]=np;bewDocs();tekenBord()}else klik({k:'c',i:i})}
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+$('resetPos').onclick=function(){var T=toestand();delete T.set.custom[T.key];bewDocs();tekenBord()};
+$('rPlus').onclick=function(){rot=rot%6+1;sel=null;tekenBord()};$('rMin').onclick=function(){rot=(rot+4)%6+1;sel=null;tekenBord()};
+$('auto').onclick=function(){var s=doc().sets[curSet];vulStart(s);bewDocs();tekenBord()};
+$('leeg').onclick=function(){var s=doc().sets[curSet];s.start=[null,null,null,null,null,null];bewDocs();tekenBord()};
+$('notitie').oninput=function(){doc().sets[curSet].notitie=this.value;bewDocs()};
+function tekenKoppen(){
+  U.keuze($('sets'),[0,1,2,3,4].map(function(i){return [String(i),'Set '+(i+1)]}),function(){return String(curSet)},function(v){curSet=+v;sel=null;var st=doc().sets[curSet];if(curSet>0&&st.start.every(function(x){return !x})){var vr=doc().sets[curSet-1];st.start=vr.start.slice();st.libero=vr.libero;st.autoLib=vr.autoLib;bewDocs()}fase=doc().sets[curSet].eerst==='serveren'?'opslag':'ontvangst';tekenAlles()});
+  U.keuze($('fases'),[['opslag','Opslag'],['ontvangst','Ontvangst'],['aanval','Aanval']],function(){return fase},function(v){fase=v;sel=null;tekenBord()});
+  U.keuze($('modus'),[['bewerk','Wisselen en slepen'],['teken','Tekenen']],function(){return modus},function(v){modus=v;sel=null;tekenBord()});
+  U.keuze($('tool'),[['pen','Pen'],['pijl','Pijl']],function(){return tool},function(v){tool=v});
+  $('kleuren').innerHTML=KLEUREN.map(function(c){return '<button type="button" class="kl" style="background:'+c+'" aria-label="Kleur" aria-pressed="'+(c===kleur)+'" data-c="'+c+'"></button>'}).join('');
+  $('kleuren').querySelectorAll('button').forEach(function(b){b.onclick=function(){kleur=b.dataset.c;tekenKoppen()}});
+}
+
+/* ---------- tekenen ---------- */
+var bezig=null;
+function strekenNu(){var T=toestand();return T.set.tek[T.key]||(T.set.tek[T.key]=[])}
+function tekenStreken(){
+  var c=$('ov'),v=$('veld'),dpr=window.devicePixelRatio||1,w=v.clientWidth,h=v.clientHeight;
+  if(c.width!==Math.round(w*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  var ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  var l=strekenNu().concat(bezig?[bezig]:[]);l.forEach(function(s){K.drawStreek(ctx,s,function(p){return [p[0]*w,p[1]*h]},w)});
+}
+(function(){var c=$('ov');
+  function pt(e){var r=c.getBoundingClientRect();return [clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1)]}
+  c.onpointerdown=function(e){if(modus!=='teken')return;c.setPointerCapture(e.pointerId);bezig={k:tool,c:kleur,p:[pt(e)]}};
+  c.onpointermove=function(e){if(!bezig)return;var p=pt(e);if(bezig.k==='pen')bezig.p.push(p);else bezig.p=[bezig.p[0],p];tekenStreken()};
+  var einde=function(){if(!bezig)return;if(bezig.p.length>1||bezig.k==='pen'&&bezig.p.length>0){if(bezig.p.length===1)bezig.p.push(bezig.p[0]);strekenNu().push(bezig);bewDocs()}bezig=null;tekenStreken()};
+  c.onpointerup=einde;c.onpointercancel=einde;
+})();
+$('undo').onclick=function(){strekenNu().pop();bewDocs();tekenStreken()};
+$('wisTek').onclick=function(){var T=toestand();T.set.tek[T.key]=[];bewDocs();tekenStreken()};
+window.addEventListener('resize',tekenStreken);
+
+/* ---------- afbeelding ---------- */
+function tokensVoor(set,r,f){
+  var cur=OL.veldOp(set.start,r,set.libero,rolVan,set.autoLib!==false),pos=OL.plekken(cur,f,rolVan),cu=set.custom[f+r]||{};
+  return cur.map(function(id,i){var sp=speler(id),p=id&&cu[id]?cu[id]:pos[i];return {x:p[0],y:p[1],nr:sp?sp.nr:'',naam:sp?sp.naam:'',lib:!!sp&&(sp.rol==='libero'||id===set.libero),s:i===0&&f==='opslag'}});
+}
+var FASENAAM={opslag:'Opslag',ontvangst:'Ontvangst',aanval:'Aanval'};
+function titelKaart(ctx,W,H,s,sub2){
+  var d=doc(),t=team(),dt=U.vanIso(d.datum);
+  K.logoOp(ctx,W/2,50*s,100*s);
+  K.tekst(ctx,'OPSTELLING',W/2,230*s,{size:40*s,spatie:.28,kleur:'#ffce54'});
+  K.tekst(ctx,(t.naam||'Winkhem')+' – '+(d.tegen||'tegenstander'),W/2,300*s,{size:52*s,max:W*.9});
+  K.tekst(ctx,sub2,W/2,352*s,{size:30*s,weight:500,kleur:'#ffffffcc',max:W*.9});
+  K.tekst(ctx,(dt?U.datumTekst(dt):'')+' · '+d.tijd+' · '+(d.thuis?'thuis':'uit'),W/2,H-48*s,{size:34*s,max:W*.9});
+}
+async function kaart1(){
+  await K.klaar();var c=$('kv'),ctx=K.canvas(c,expFmt),W=c.width,H=c.height,s=W/1080,T=toestand(),set=T.set;
+  K.donker(ctx,W,H,.18);
+  titelKaart(ctx,W,H,s,'Set '+(curSet+1)+' · '+FASENAAM[fase]+' · rotatie '+rot);
+  var cs=Math.min(W*.72,H*.46),cx=(W-cs)/2,cy=expFmt==='story'?560*s:430*s;
+  K.veld(ctx,cx,cy,cs,tokensVoor(set,rot,fase),set.tek[T.key]||[]);
+  var inS={};set.start.forEach(function(x){if(x)inS[x]=1});var bank=team().spelers.filter(function(x){return !inS[x.id]});
+  if(bank.length)K.tekst(ctx,'Bank: '+bank.map(function(x){return x.naam+' '+x.nr}).join(' · '),W/2,cy+cs+88*s,{size:30*s,weight:500,kleur:'#ffffffdd',max:W*.9});
+}
+async function kaart6(){
+  await K.klaar();var c=$('kv'),ctx=K.canvas(c,expFmt),W=c.width,H=c.height,s=W/1080,set=doc().sets[curSet];
+  K.donker(ctx,W,H,.1);
+  titelKaart(ctx,W,H,s,'Set '+(curSet+1)+' · '+FASENAAM[fase]+' · alle rotaties');
+  var gap=W*.02,cs=(W*.88-2*gap)/3,x0=W*.06,top=H*.2,pitch=Math.min(cs+130*s,(H*.62)/2);
+  for(var r=1;r<=6;r++){var col=(r-1)%3,rij=Math.floor((r-1)/3),x=x0+col*(cs+gap),y=top+rij*pitch+40*s;
+    K.tekst(ctx,'Rotatie '+r,x+cs/2,y-14*s,{size:26*s,kleur:'#ffce54'});
+    K.veld(ctx,x,y,cs,tokensVoor(set,r,fase),set.tek[fase+r]||[],{naam:.075,r:.085})}
+}
+function maakAf(k){lastKind=k;(k==='6'?kaart6:kaart1)()}
+$('mk1').onclick=function(){maakAf('1')};$('mk6').onclick=function(){maakAf('6')};
+U.keuze($('fmt'),[['post','Post 4:5'],['story','Story 9:16']],function(){return expFmt},function(v){expFmt=v;maakAf(lastKind)});
+K.knoppen($('uit'),function(){return $('kv')},function(){var d=doc();return 'opstelling-'+(d.tegen||'wedstrijd').replace(/[^\w-]+/g,'_')+'-set'+(curSet+1)+(lastKind==='6'?'-alle-rotaties':'-rot'+rot)});
+
+/* ---------- start ---------- */
+function tekenAlles(){tekenTeam();tekenDocs();tekenDoc();tekenKoppen();tekenBord()}
+(async function(){
+  TEAMS=await U.laad('teams',[]);DOCS=await U.laad('opstellingen',{});if(Array.isArray(DOCS))DOCS={};
+  if(!TEAMS.length){TEAMS=[{id:uid(),naam:'Heren 1',spelers:[]}];bewTeams()}
+  var o=U.haal('opst',{});tid=TEAMS.some(function(t){return t.id===o.tid})?o.tid:TEAMS[0].id;
+  var mijn=Object.keys(DOCS).filter(function(k){return DOCS[k].teamId===tid});
+  did=DOCS[o.did]&&DOCS[o.did].teamId===tid?o.did:(mijn.length?mijn.sort(function(a,b){return DOCS[a].datum<DOCS[b].datum?1:-1})[0]:null);
+  if(!did){nieuweDoc();bewDocs()}
+  fase=doc().sets[0].eerst==='serveren'?'opslag':'ontvangst';
+  U.bewaar('opst',{tid:tid,did:did});
+  tekenAlles();maakAf('1');
+})();
+</script></body></html>

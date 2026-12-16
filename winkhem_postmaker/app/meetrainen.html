@@ -1,0 +1,42 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meetrainen · Winkhem</title><link rel="stylesheet" href="/static/app.css"></head><body><div class="w"><div class="duo">
+ <div class="k"><h2><span class="n">1</span>Meetrainen</h2>
+  <label class="l" for="dag" style="margin-top:0">Wanneer (dag en tijd)</label><input type="text" id="dag" placeholder="Bijvoorbeeld dinsdag 20:00 – 21:30" autocomplete="off">
+  <label class="l" for="plek">Waar</label><input type="text" id="plek" placeholder="Bijvoorbeeld Sporthal Winsum" autocomplete="off">
+  <label class="l" for="extra">Regel onder de kop</label><input type="text" id="extra" autocomplete="off">
+  <label class="l" for="url">Website voor de QR-code</label><input type="text" id="url" autocomplete="off" inputmode="url">
+  <label class="l">Formaat</label><div id="fmt"></div></div>
+ <div class="k"><h2><span class="n">2</span>Afbeelding</h2><canvas class="kv" id="kv" width="1080" height="1350" style="background:#fff"></canvas><div class="uit" id="uit" style="margin-top:12px"></div></div>
+</div></div>
+<script>window.WINKHEM_VERSIE='__VERSIE__'</script><script src="/static/nav.js"></script><script src="/static/ui.js"></script><script src="/static/kaarten.js"></script><script src="/static/qrcode.js"></script>
+<script>
+var $=function(i){return document.getElementById(i)};
+var F=U.haal('meet',{dag:'',plek:'',extra:'Volleybalvereniging Winkhem, Winsum',url:'https://winkhem.nl',fmt:'post'});
+function bew(){U.bewaar('meet',F);teken()}
+['dag','plek','extra','url'].forEach(function(k){$(k).value=F[k];$(k).oninput=function(){F[k]=this.value;bew()}});
+U.keuze($('fmt'),[['post','Post 4:5'],['story','Story 9:16'],['a4','A4 flyer']],function(){return F.fmt},function(v){F.fmt=v;bew()});
+var NAVY='#060d29',BLAUW='#1d4ed8',GEEL='#ffce54',GRIJS='#6b7aa8';
+async function teken(){
+ await K.klaar();var c=$('kv'),ctx=K.canvas(c,F.fmt),W=c.width,H=c.height,s=W/1080,k=H/1350;
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ var hh=H*.2;ctx.fillStyle=NAVY;ctx.fillRect(0,0,W,hh);ctx.fillStyle=GEEL;ctx.fillRect(0,hh,W,14*s);
+ K.logoOp(ctx,W/2,hh*.2,hh*.6);
+ K.tekst(ctx,'KOM GRATIS',W/2,hh+190*k,{size:124*s,kleur:NAVY,max:W*.88});
+ K.tekst(ctx,'MEETRAINEN',W/2,hh+320*k,{size:124*s,kleur:BLAUW,max:W*.88});
+ if(F.extra)K.tekst(ctx,F.extra,W/2,hh+395*k,{size:36*s,weight:500,kleur:GRIJS,max:W*.86});
+ var y=hh+500*k;
+ [['WANNEER',F.dag],['WAAR',F.plek]].forEach(function(r){if(!r[1])return;K.tekst(ctx,r[0],W*.08,y,{size:26*s,spatie:.2,kleur:GRIJS,uitlijn:'left'});K.tekst(ctx,r[1],W*.08,y+54*s,{size:48*s,kleur:NAVY,uitlijn:'left',max:W*.84});y+=140*k});
+ // QR-code
+ var q=Math.min(W*.3,300*s),qx=W*.08,qy=H-90*s-40*k-q-Math.max(0,0);
+ try{var qr=qrcode(0,'M');qr.addData(F.url||'https://winkhem.nl');qr.make();var n=qr.getModuleCount(),m=q/(n+8);
+  ctx.fillStyle='#fff';ctx.fillRect(qx,qy,q,q);ctx.fillStyle=NAVY;
+  for(var r=0;r<n;r++)for(var cc=0;cc<n;cc++)if(qr.isDark(r,cc))ctx.fillRect(qx+(cc+4)*m,qy+(r+4)*m,Math.ceil(m),Math.ceil(m));
+  ctx.strokeStyle='#d8def0';ctx.lineWidth=3*s;ctx.strokeRect(qx,qy,q,q)}catch(e){}
+ var tx=qx+q+50*s;
+ K.tekst(ctx,'Scan en meld je aan',tx,qy+q*.42,{size:46*s,kleur:NAVY,uitlijn:'left',max:W-tx-W*.06});
+ K.tekst(ctx,(F.url||'').replace(/^https?:\/\//,'').replace(/\/$/,''),tx,qy+q*.42+62*s,{size:40*s,kleur:BLAUW,uitlijn:'left',max:W-tx-W*.06});
+ ctx.fillStyle=NAVY;ctx.fillRect(0,H-90*s,W,90*s);
+ K.tekst(ctx,'@winkhem_volleybal',W/2,H-34*s,{size:32*s,kleur:GEEL});
+}
+K.knoppen($('uit'),function(){return $('kv')},function(){return 'meetrainen-'+F.fmt});
+teken();
+</script></body></html>

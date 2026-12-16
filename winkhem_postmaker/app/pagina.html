@@ -89,7 +89,8 @@ video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:
 <h2 style="margin-top:22px">Bijschrift</h2><textarea id="cap" rows="14"></textarea><button class="btn" id="cpb">📋 Kopieer bijschrift</button><div class="fl" id="cpm"></div>
 <div class="ln" id="ln"></div><div class="fl" style="margin-top:10px">Tip op je telefoon: houd een foto of video ingedrukt en kies "Downloaden", of gebruik de knoppen hierboven. Daarna post je ze vanuit je galerij op Instagram in de volgorde van de nummers.</div></div>
 <div class="foot">Winkhem postmaker · versie __VERSIE__</div>
-</div><script>
+</div><script>window.WINKHEM_VERSIE='__VERSIE__'</script><script src="/static/nav.js"></script>
+<script>
 const $=i=>document.getElementById(i);let bestanden=[];$('naam').value='wedstrijd-'+new Date().toISOString().slice(0,10);
 const ring=(id,p,len)=>$(id).style.strokeDashoffset=len*(1-Math.min(Math.max(p,0),100)/100);
 let foto=[],vids=[],fsel=[],vsel=[],kmodus='auto';

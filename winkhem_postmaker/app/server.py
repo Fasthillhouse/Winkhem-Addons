@@ -112,6 +112,9 @@ def videolijst(naam):
 VERSIE=open(HERE+'/versie.txt').read().strip()
 PAGINA=open(HERE+'/pagina.html').read().replace('__VERSIE__',VERSIE)
 VOORBEELD=open(HERE+'/voorbeeld.html').read()
+SUBPAGINAS={'/'+n:open(f'{HERE}/{n}.html').read().replace('__VERSIE__',VERSIE) for n in ('opstelling','aankondiging','uitslag','meetrainen')}
+DATA=BASIS+'/data'; os.makedirs(DATA,exist_ok=True)
+DATANAMEN={'teams':[],'opstellingen':{}}   # wat de app bewaart en de beginwaarde
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def send(self,code,body,ct='application/json'):
@@ -153,6 +156,14 @@ class H(BaseHTTPRequestHandler):
             f=f"{UIT if m.group(1)=='uit' else INBOX}/{m.group(2)}/{m.group(3)}"
             if os.path.isfile(f): return self.bestand(f,m.group(3) if 'dl=1' in urlparse(self.path).query else None)
         if re.match(r'^/voorbeeld/[^/]+$',p): return self.send(200,VOORBEELD,'text/html; charset=utf-8')
+        if p.rstrip('/') in SUBPAGINAS: return self.send(200,SUBPAGINAS[p.rstrip('/')],'text/html; charset=utf-8')
+        m=re.match(r'^/static/([a-z0-9_]+\.(css|js))$',p)
+        if m and os.path.isfile(f'{HERE}/static/{m.group(1)}'):
+            return self.send(200,open(f'{HERE}/static/{m.group(1)}','rb').read(),'text/css' if m.group(2)=='css' else 'application/javascript')
+        m=re.match(r'^/api/data/([a-z]+)$',p)
+        if m and m.group(1) in DATANAMEN:
+            try: return self.send(200,open(f'{DATA}/{m.group(1)}.json').read())
+            except Exception: return self.send(200,json.dumps(DATANAMEN[m.group(1)]))
         m=re.match(r'^/api/videos/([^/]+)$',p)
         if m: return self.send(200,json.dumps(videolijst(veilig(m.group(1)))))
         m=re.match(r'^/api/beeld/([^/]+)/([^/]+)$',p)
@@ -185,6 +196,15 @@ class H(BaseHTTPRequestHandler):
             d=f'{UIT}/{m.group(1)}'; return self.send(200,json.dumps(sorted(os.listdir(d)) if os.path.isdir(d) else []))
         self.send(404,'{}')
     def do_PUT(self):
+        m=re.match(r'^/api/data/([a-z]+)$',unquote(urlparse(self.path).path))
+        if m and m.group(1) in DATANAMEN:
+            n=int(self.headers.get('Content-Length',0))
+            if n>3_000_000: return self.send(413,'{}')
+            try: j=json.loads(self.rfile.read(n) or b'null')
+            except Exception: return self.send(400,'{}')
+            if type(j) is not type(DATANAMEN[m.group(1)]): return self.send(400,'{}')
+            tmp=f'{DATA}/{m.group(1)}.json.tmp'; json.dump(j,open(tmp,'w')); os.replace(tmp,f'{DATA}/{m.group(1)}.json')
+            return self.send(200,'{"ok":true}')
         m=re.match(r'^/api/upload/([^/]+)/([^/]+)$',unquote(urlparse(self.path).path))
         if not m: return self.send(404,'{}')
         d=f'{INBOX}/{veilig(m.group(1))}'; os.makedirs(d,exist_ok=True); n=int(self.headers.get('Content-Length',0)); fp=f'{d}/{veilig(m.group(2))}'

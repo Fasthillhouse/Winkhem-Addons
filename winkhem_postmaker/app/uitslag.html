@@ -1,0 +1,37 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uitslag · Winkhem</title><link rel="stylesheet" href="/static/app.css"></head><body><div class="w"><div class="duo">
+ <div class="k"><h2><span class="n">1</span>Uitslag</h2><div id="uitW" hidden></div>
+  <label class="l" for="ons" style="margin-top:0">Ons team</label><input type="text" id="ons" autocomplete="off">
+  <label class="l" for="tegen">Tegenstander</label><input type="text" id="tegen" placeholder="Bijvoorbeeld DES HS 2" autocomplete="off">
+  <label class="l">Setstanden (Winkhem – tegenstander)</label><div id="sets"></div>
+  <p class="hint">Een set telt pas mee als beide cijfers zijn ingevuld.</p>
+  <label class="l">Formaat</label><div id="fmt"></div></div>
+ <div class="k"><h2><span class="n">2</span>Afbeelding</h2><canvas class="kv" id="kv" width="1080" height="1350"></canvas><div class="uit" id="uit" style="margin-top:12px"></div></div>
+</div></div>
+<script>window.WINKHEM_VERSIE='__VERSIE__'</script><script src="/static/nav.js"></script><script src="/static/ui.js"></script><script src="/static/kaarten.js"></script><script>
+var $=function(i){return document.getElementById(i)};
+var F=U.haal('uits',{ons:'Heren 1',tegen:'',sets:[['',''],['',''],['',''],['',''],['','']],fmt:'post'});
+function bew(){U.bewaar('uits',F);teken()}
+$('ons').value=F.ons;$('tegen').value=F.tegen;$('ons').oninput=function(){F.ons=this.value;bew()};$('tegen').oninput=function(){F.tegen=this.value;bew()};
+$('sets').innerHTML=F.sets.map(function(s,i){return '<div class="rij" style="margin-top:6px"><span class="mu" style="width:48px">Set '+(i+1)+'</span><input type="text" inputmode="numeric" maxlength="2" data-s="'+i+'" data-t="0" value="'+U.esc(s[0])+'" aria-label="Set '+(i+1)+' Winkhem" style="width:80px;text-align:center"><span>–</span><input type="text" inputmode="numeric" maxlength="2" data-s="'+i+'" data-t="1" value="'+U.esc(s[1])+'" aria-label="Set '+(i+1)+' tegenstander" style="width:80px;text-align:center"></div>'}).join('');
+document.querySelectorAll('#sets input').forEach(function(e){e.oninput=function(){this.value=this.value.replace(/\D/g,'');F.sets[+this.dataset.s][+this.dataset.t]=this.value;bew()}});
+U.keuze($('fmt'),[['post','Post 4:5'],['story','Story 9:16']],function(){return F.fmt},function(v){F.fmt=v;bew()});
+U.wedstrijden($('uitW'),function(w){F.tegen=w.tegen;$('tegen').value=F.tegen;bew()});
+function stand(){var a=0,b=0,l=[];F.sets.forEach(function(s){if(s[0]===''||s[1]==='')return;var x=+s[0],y=+s[1];if(x>y)a++;else if(y>x)b++;l.push(x+'–'+y)});return {a:a,b:b,l:l}}
+async function teken(){
+ await K.klaar();var c=$('kv'),ctx=K.canvas(c,F.fmt),W=c.width,H=c.height,s=W/1080,k=H/1350,S=stand();
+ K.donker(ctx,W,H,.3);
+ K.logoOp(ctx,W/2,60*k,120*s);
+ var res=S.a>S.b?'GEWONNEN':S.a<S.b?'VERLOREN':'GELIJK';
+ K.tekst(ctx,'UITSLAG · '+res,W/2,290*k,{size:42*s,spatie:.25,kleur:'#ffce54'});
+ var tg=(F.tegen||'Tegenstander').toUpperCase();
+ K.tekst(ctx,'WINKHEM',W*.25,430*k,{size:58*s,max:W*.42});K.tekst(ctx,tg,W*.75,430*k,{size:58*s,max:W*.42});
+ K.tekst(ctx,S.a+' – '+S.b,W/2,700*k,{size:340*s,kleur:'#ffffff'});
+ K.tekst(ctx,S.l.join('   ·   ')||'Vul de setstanden in',W/2,790*k,{size:46*s,weight:500,kleur:'#ffffffcc',max:W*.9});
+ var wie=(F.ons||'Wij').trim()||'Wij',naam=(F.tegen||'de tegenstander').trim();
+ var zin=S.a>S.b?(S.a-S.b>=3?wie+' wint overtuigend van ':wie+' wint van '):S.a<S.b?wie+' verliest van ':wie+' speelt gelijk tegen ';
+ K.tekst(ctx,zin+naam,W/2,880*k,{size:42*s,max:W*.9});
+ K.tekst(ctx,'@winkhem_volleybal',W/2,H-58*s,{size:36*s,kleur:'#ffce54'});
+}
+K.knoppen($('uit'),function(){return $('kv')},function(){return 'uitslag-'+(F.tegen||'wedstrijd').replace(/[^\w-]+/g,'_')+'-'+F.fmt});
+teken();
+</script></body></html>

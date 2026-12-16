@@ -1,0 +1,38 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aankondiging · Winkhem</title><link rel="stylesheet" href="/static/app.css"></head><body><div class="w"><div class="duo">
+ <div class="k"><h2><span class="n">1</span>Wedstrijd</h2><div id="uitW" hidden></div>
+  <label class="l" for="tegen" style="margin-top:0">Tegenstander</label><input type="text" id="tegen" placeholder="Bijvoorbeeld DES HS 2" autocomplete="off">
+  <label class="l">Thuis of uit</label><div id="thuis"></div>
+  <label class="l">Datum</label><div id="datum"></div>
+  <label class="l">Aanvang (24-uurs)</label><div id="tijd"></div>
+  <label class="l" for="plek">Plaats</label><input type="text" id="plek" autocomplete="off">
+  <label class="l">Formaat</label><div id="fmt"></div></div>
+ <div class="k"><h2><span class="n">2</span>Afbeelding</h2><canvas class="kv" id="kv" width="1080" height="1350"></canvas><div class="uit" id="uit" style="margin-top:12px"></div></div>
+</div></div>
+<script>window.WINKHEM_VERSIE='__VERSIE__'</script><script src="/static/nav.js"></script><script src="/static/ui.js"></script><script src="/static/kaarten.js"></script><script>
+var $=function(i){return document.getElementById(i)};
+var F=U.haal('aank',{tegen:'',datum:U.iso(U.zaterdag()),tijd:'20:00',thuis:'1',plek:'Winsum',fmt:'post'});
+function bew(){U.bewaar('aank',F);teken()}
+$('tegen').value=F.tegen;$('plek').value=F.plek;$('tegen').oninput=function(){F.tegen=this.value;bew()};$('plek').oninput=function(){F.plek=this.value;bew()};
+function opbouw(){
+ U.keuze($('thuis'),[['1','Thuis'],['0','Uit']],function(){return F.thuis},function(v){F.thuis=v;bew()});
+ U.datum($('datum'),function(){return U.vanIso(F.datum)||new Date()},function(d){F.datum=U.iso(d);bew()});
+ U.tijd($('tijd'),function(){return F.tijd},function(v){F.tijd=v;bew()});
+ U.keuze($('fmt'),[['post','Post 4:5'],['story','Story 9:16']],function(){return F.fmt},function(v){F.fmt=v;bew()});
+}
+U.wedstrijden($('uitW'),function(w){F.tegen=w.tegen;F.datum=w.datum;F.tijd=w.tijd;F.thuis=w.thuis?'1':'0';$('tegen').value=F.tegen;opbouw();bew()});$('uitW').hidden=false;
+async function teken(){
+ await K.klaar();var c=$('kv'),ctx=K.canvas(c,F.fmt),W=c.width,H=c.height,s=W/1080,k=H/1350,th=F.thuis==='1',dt=U.vanIso(F.datum);
+ K.donker(ctx,W,H,.33);
+ K.logoOp(ctx,W/2,60*k,120*s);
+ K.tekst(ctx,th?'THUISWEDSTRIJD':'UITWEDSTRIJD',W/2,290*k,{size:42*s,spatie:.28,kleur:'#ffce54'});
+ K.tekst(ctx,'WINKHEM',W/2,435*k,{size:150*s,max:W*.9});
+ K.tekst(ctx,'TEGEN',W/2,505*k,{size:42*s,spatie:.3,weight:500,kleur:'#ffffffbb'});
+ K.tekst(ctx,(F.tegen||'TEGENSTANDER').toUpperCase(),W/2,660*k,{size:150*s,max:W*.9});
+ K.tekst(ctx,dt?U.datumTekst(dt):'',W/2,745*k,{size:52*s,max:W*.9});
+ var tw=300*s;K.pil(ctx,(W-tw)/2,775*k,tw,96*s,'#ffce54');K.tekst(ctx,F.tijd,W/2,775*k+68*s,{size:64*s,kleur:'#0a1650'});
+ K.tekst(ctx,(th?'':'Uit in ')+F.plek,W/2,925*k,{size:40*s,weight:500,kleur:'#ffffffdd',max:W*.9});
+ K.tekst(ctx,th?'Kom langs en moedig ons aan!':'Volg de score via @winkhem_volleybal',W/2,H-58*s,{size:34*s,max:W*.9});
+}
+K.knoppen($('uit'),function(){return $('kv')},function(){return 'aankondiging-'+(F.tegen||'wedstrijd').replace(/[^\w-]+/g,'_')+'-'+F.fmt});
+opbouw();teken();
+</script></body></html>
