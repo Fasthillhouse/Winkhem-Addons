@@ -67,6 +67,7 @@ def pieken(p):
         if all(abs(t-u)>3.0 for u,_ in res): res.append((t,float(r[i])))
         if len(res)>=6: break
     return res
+FADE_RAND=0.5; FADE_KLEUR='0x040c3c'  # seconden en kleur van de in- en uitfade van de video
 GRADE="eq=contrast=1.06:saturation=1.1,unsharp=5:5:0.5:5:5:0.0,vignette=PI/6"
 def zexpr(Z0,Z1,D,base=1080,hh=1920,fx=.5,fy=.5):
     return (f"scale=w='trunc({base}*(1+{Z0}+({Z1}-{Z0})*t/{D})/2)*2':h='trunc({hh}*(1+{Z0}+({Z1}-{Z0})*t/{D})/2)*2':eval=frame:flags=lanczos,"
@@ -161,7 +162,11 @@ def maak_video(videos,foto_kies,uitdir,tmp,doel=55.0,cb=lambda *a:None,clips=Non
     m=subprocess.run(['ffmpeg','-v','info','-i',ruw,'-af','loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
     j=json.loads(m[m.rindex('{'):m.rindex('}')+1])
     ln=f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true"
-    run(['ffmpeg','-v','error','-y','-i',ruw,'-i',HERE+'/wm.png','-filter_complex','[1]format=rgba[w];[0:v][w]overlay=44:H-h-44[o]','-map','[o]','-map','0:a','-af',ln,'-c:v','libx264','-crf','20','-preset','medium','-maxrate','3.4M','-bufsize','7M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-movflags','+faststart',uitdir+'/02_video.mp4'])
+    # korte fade van/naar donkerblauw aan begin en eind, zodat de video mooi in een loop doorloopt op Instagram
+    tot=duur(ruw); st=max(0.0,tot-FADE_RAND)
+    fv=f"[1]format=rgba[w];[0:v][w]overlay=44:H-h-44[o0];[o0]fade=t=in:st=0:d={FADE_RAND}:color={FADE_KLEUR},fade=t=out:st={st:.3f}:d={FADE_RAND}:color={FADE_KLEUR}[o]"
+    ln+=f",afade=t=in:st=0:d={FADE_RAND},afade=t=out:st={st:.3f}:d={FADE_RAND}"
+    run(['ffmpeg','-v','error','-y','-i',ruw,'-i',HERE+'/wm.png','-filter_complex',fv,'-map','[o]','-map','0:a','-af',ln,'-c:v','libx264','-crf','20','-preset','medium','-maxrate','3.4M','-bufsize','7M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-movflags','+faststart',uitdir+'/02_video.mp4'])
     return cum,len(sel)
 # ---------- hoofd ----------
 def klein_van(p):
@@ -204,7 +209,8 @@ def hoofd(invoer,meta):
         def met(x):
             try: a=analyseer(os.path.join(invoer,x)); return {'pad':x,'fx':a['fx'],'fy':a['fy']}
             except Exception: return {'pad':x}
-        K={'cover':met(fl[0]),'actie':[met(x) for x in fl[1:18]],'eind':[eb],'clips':None,'handmatig':True}
+        cl=[{'video':veilig(c['video']),'t':float(c['t'])} for c in (H.get('clips') or [])]  # zelf gekozen momenten (klap in seconden)
+        K={'cover':met(fl[0]),'actie':[met(x) for x in fl[1:18]],'eind':[eb],'clips':cl or None,'handmatig':True}
         videos=[os.path.join(invoer,veilig(v)) for v in H.get('videos',[])]
     if K:  # keuze gemaakt door Claude: {"cover":{"pad":..,"fx":..,"fy":..},"actie":[...],"eind":[pad,pad],"clips":[{"video":..,"t":..}]}
         def mk(x):

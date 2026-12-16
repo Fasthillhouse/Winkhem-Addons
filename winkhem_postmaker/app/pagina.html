@@ -32,6 +32,14 @@ textarea{width:100%;padding:13px;border-radius:14px;border:1px solid var(--bd);b
 .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;margin-top:8px;max-height:430px;overflow:auto;padding:2px}.th{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#0a153f;cursor:pointer;border:2px solid transparent}.th img{width:100%;height:100%;object-fit:cover;display:block}.th em{position:absolute;right:4px;top:4px;min-width:24px;height:24px;border-radius:99px;background:var(--ge);color:#14214f;font:700 13px/24px Poppins;text-align:center;font-style:normal;display:none}.th.sel{border-color:var(--ge)}.th.sel em{display:block}.th.sel img{opacity:.75}
 .vl{display:grid;gap:6px;margin-top:8px}.vi{display:flex;align-items:center;gap:10px;background:#0a153f;border:2px solid transparent;border-radius:12px;padding:8px 10px;cursor:pointer;font-size:12.5px}.vi.sel{border-color:var(--ge)}.vi b{flex:none;width:26px;height:26px;border-radius:50%;background:#ffffff1a;display:grid;place-items:center;font-size:12px}.vi.sel b{background:var(--ge);color:#14214f}.vi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mu);margin-top:12px}.chk input{margin-top:3px}
+.mz{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mu);margin-top:12px}.mz input{margin-top:3px}
+.vk{border-top:1px solid var(--bd);padding-top:12px;margin-top:12px}.vk:first-of-type{border-top:0;margin-top:8px;padding-top:0}.vk p{margin:0 0 6px;font-size:12.5px;color:var(--mu);word-break:break-all}
+.vk video{max-height:280px}.vk .btn.s{margin-top:8px;padding:8px;font-size:13px}
+.mm{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px}
+.mo{border:2px solid var(--bd);border-radius:12px;overflow:hidden;font-size:12px;background:#0a153f}.mo.aan{border-color:var(--ge)}
+.mo img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+.mo .r{display:flex;align-items:center;justify-content:space-between;padding:4px 6px}.mo .r button{width:28px;height:28px;border-radius:8px;border:1px solid var(--bd);background:#ffffff0f;color:var(--fg);font:inherit;cursor:pointer}
+.mo .r span{font-variant-numeric:tabular-nums;font-weight:700}.mo label{display:flex;gap:6px;align-items:center;padding:2px 6px 6px;color:var(--fg);cursor:pointer}
 video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.g a{position:relative;display:block}.g img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}.g em{position:absolute;left:6px;top:6px;background:#000a;color:#fff;font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px}
 .ln{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.ln a{font-size:12.5px;color:var(--fg);border:1px solid var(--bd);border-radius:99px;padding:5px 12px;text-decoration:none;background:#ffffff0a}.ln a:hover{border-color:var(--ge)}
 .foot{text-align:center;color:#6f82bb;font-size:12px}[hidden]{display:none!important}
@@ -45,6 +53,7 @@ video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:
 <div id="kz" hidden><div class="seg"><button type="button" id="mA" class="on">Automatisch kiezen</button><button type="button" id="mH">Zelf kiezen</button></div>
 <div id="hand" hidden><div class="fl" id="hinfo">Tik de foto's aan in de volgorde van je post. Nummer 1 wordt de voorkant.</div><div class="tg" id="tg"></div>
 <div class="fl" style="margin-top:12px">Video's (tik aan in de gewenste volgorde; het programma zoekt zelf de aanvallen erin):</div><div class="vl" id="vl"></div>
+<label class="mz"><input type="checkbox" id="mz"> Zelf de aanvalsmomenten in de video's kiezen (anders zoekt het programma ze op de klappen in het geluid)</label>
 <label class="chk"><input type="checkbox" id="eb" checked> Laatste gekozen foto alleen als achtergrond van de eindfoto (staat dan niet los in de post)</label>
 <button type="button" class="btn s" id="wis" style="margin-top:6px">Keuze wissen</button></div></div>
 <h2 style="margin-top:20px"><span class="n">2</span>De wedstrijd</h2>
@@ -55,6 +64,11 @@ video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:
 <label class="l">Naam van de wedstrijd (map)</label><input type="text" id="naam">
 <div id="ab"><button class="btn" id="go">Maak de post — Claude kiest de beste</button>
 <button class="btn s" id="snel">Snelle versie — het programma kiest zelf</button></div><button class="btn" id="hk" hidden>Maak de post met mijn keuze</button></div>
+
+<div class="k" id="kies" hidden><h2>Kies de video-momenten</h2>
+<div class="fl" style="margin-top:0">Elk moment is de klap van een aanval; het programma laat de aanval vanzelf uitlopen. Kies 7 tot 8 verschillende momenten. De sterkste klappen staan al aangevinkt. Zet de tijd met − en + (halve seconden) precies op de klap. Speelt een video hier niet af, dan werkt het nog steeds met de beeldjes.</div>
+<div id="vids"></div><div class="tel" id="mtel"></div>
+<button class="btn" id="go2">Maak de post met deze momenten</button><button class="btn s" id="auto2">Toch automatisch laten zoeken</button></div>
 
 <div class="k" id="st" hidden><h2>Voortgang</h2>
 <div class="vr"><div class="ring"><svg width="104" height="104" viewBox="0 0 104 104"><circle class="a" cx="52" cy="52" r="44"/><circle class="b" id="rg" cx="52" cy="52" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg><div class="c" id="pt">0%</div></div>
@@ -70,7 +84,7 @@ video{width:100%;border-radius:16px;background:#000;max-height:560px}.g{display:
 <div class="k" id="trm" hidden><h2>Claude</h2><button class="btn s" id="tb" style="margin:0">Terminal tonen</button><div class="tel" id="tel"></div><div class="bar"><i id="cb"></i></div><div class="t2" id="tp" hidden></div></div>
 
 <div class="k" id="res" hidden><h2>Klaar om te plaatsen</h2>
-<button class="btn" id="allb" style="margin-top:0">⬇ Alle foto's en de video downloaden</button><button class="btn s" id="zipb">Of alles in één zipbestand</button>
+<a class="btn" id="vb" href="#" target="_blank" style="display:block;text-align:center;text-decoration:none;margin-top:0">Bekijk als Instagram-post</a><button class="btn" id="allb" style="margin-top:8px">⬇ Alle foto's en de video downloaden</button><button class="btn s" id="zipb">Of alles in één zipbestand</button>
 <video id="vid" controls playsinline style="margin-top:14px"></video><div class="g" id="gr"></div>
 <h2 style="margin-top:22px">Bijschrift</h2><textarea id="cap" rows="14"></textarea><button class="btn" id="cpb">📋 Kopieer bijschrift</button><div class="fl" id="cpm"></div>
 <div class="ln" id="ln"></div><div class="fl" style="margin-top:10px">Tip op je telefoon: houd een foto of video ingedrukt en kies "Downloaden", of gebruik de knoppen hierboven. Daarna post je ze vanuit je galerij op Instagram in de volgorde van de nummers.</div></div>
@@ -94,9 +108,30 @@ async function maak(modus){if(!bestanden.length)return alert('Kies eerst bestand
  $('go').disabled=true;$('snel').disabled=true;$('hk').disabled=true;const naam=$('naam').value.trim().replace(/[^\w.-]+/g,'_');let tot=lijst.reduce((a,f)=>a+f.size,0),klaar=0;
  $('st').hidden=false;$('trm').hidden=false;$('stt').textContent='Bestanden uploaden…';
  for(const f of lijst){await new Promise((ok,err)=>{const x=new XMLHttpRequest();x.open('PUT','/api/upload/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f.name));x.upload.onprogress=e=>{const p=(klaar+e.loaded)/tot*100;$('ub').style.width=p+'%';$('pb').style.width=p+'%';$('stm').textContent=f.name};x.onload=()=>{klaar+=f.size;ok()};x.onerror=err;x.send(f)})}
+ if(modus=='hand'&&$('mz').checked&&vsel.length){$('stt').textContent="Video's doorzoeken op aanvallen…";const cl=await kiesMomenten(naam,vsel.map(i=>vids[i].name));if(cl&&cl.length)hand.clips=cl}
  const r=await fetch('/api/start',{method:'POST',body:JSON.stringify({naam,uit:$('uit').value,score:$('score').value,modus:modus=='hand'?'auto':modus,handmatig:hand})});if(!r.ok){const j=await r.json();alert(j.fout||'Starten mislukt');$('go').disabled=false;$('snel').disabled=false;$('hk').disabled=false;return}
  cn=0;$('tp').innerHTML='';volg(naam)}
 $('hk').onclick=()=>maak('hand');$('go').onclick=()=>maak('claude');$('snel').onclick=()=>maak('auto');
+let mom=[];
+function kiesMomenten(naam,namen){return new Promise(async res=>{
+ let v=[];try{v=(await (await fetch('/api/videos/'+encodeURIComponent(naam))).json()).filter(x=>namen.includes(x.video)).sort((a,b)=>namen.indexOf(a.video)-namen.indexOf(b.video))}catch(e){}
+ if(!v.length)return res(null);
+ const alle=v.flatMap(x=>x.momenten.map(m=>({video:x.video,t:m.t,s:m.sterkte}))).sort((a,b)=>b.s-a.s),per={},voor=[];
+ for(const m of alle){if((per[m.video]||0)>=3||voor.length>=8)continue;per[m.video]=(per[m.video]||0)+1;voor.push(m)}
+ mom=[];v.forEach(x=>x.momenten.forEach(m=>mom.push({video:x.video,t:m.t,aan:voor.some(o=>o.video===x.video&&o.t===m.t)})));
+ $('vids').innerHTML=v.map(x=>`<div class="vk"><p>${x.video} · ${fmt(x.duur)}</p><video controls playsinline preload="metadata" data-v="${x.video}" src="/bron/${encodeURIComponent(naam)}/${encodeURIComponent(x.video)}"></video><button class="btn s" data-add="${x.video}">+ Moment toevoegen op de huidige stand van de video</button><div class="mm" data-l="${x.video}"></div></div>`).join('');
+ $('vids').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const vd=$('vids').querySelector('video[data-v="'+CSS.escape(b.dataset.add)+'"]');mom.push({video:b.dataset.add,t:Math.round(vd.currentTime*10)/10,aan:true});tekenM(naam)});
+ $('go2').onclick=()=>{$('kies').hidden=true;res(v.flatMap(x=>mom.filter(m=>m.aan&&m.video===x.video).sort((a,b)=>a.t-b.t)).map(m=>({video:m.video,t:m.t})))};
+ $('auto2').onclick=()=>{$('kies').hidden=true;res(null)};
+ tekenM(naam);$('kies').hidden=false;$('kies').scrollIntoView({behavior:'smooth'})})}
+const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+function tekenM(naam){
+ const pv={};mom.forEach((m,i)=>(pv[m.video]=pv[m.video]||[]).push(i));
+ $('vids').querySelectorAll('[data-l]').forEach(d=>{const ix=(pv[d.dataset.l]||[]).sort((a,b)=>mom[a].t-mom[b].t);
+  d.innerHTML=ix.map(i=>{const m=mom[i];return `<div class="mo ${m.aan?'aan':''}"><img loading="lazy" alt="" src="/api/beeld/${encodeURIComponent(naam)}/${encodeURIComponent(m.video)}?t=${m.t}"><div class="r"><button data-mi="${i}" data-d="-0.5">−</button><span>${fmt(m.t)}</span><button data-mi="${i}" data-d="0.5">+</button></div><label><input type="checkbox" data-ma="${i}" ${m.aan?'checked':''}>Gebruiken</label></div>`}).join('')||'<span class="fl">Geen klappen gevonden. Voeg zelf een moment toe.</span>'});
+ $('vids').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{const m=mom[b.dataset.mi];m.t=Math.max(0,Math.round((m.t+ +b.dataset.d)*10)/10);tekenM(naam)});
+ $('vids').querySelectorAll('[data-ma]').forEach(c=>c.onchange=()=>{mom[c.dataset.ma].aan=c.checked;tekenM(naam)});
+ const n=mom.filter(m=>m.aan).length;$('mtel').innerHTML='<span><b>'+n+'</b> momenten gekozen (7 tot 8 is ideaal)</span>';$('go2').disabled=n<2}
 const fase=(p,t)=>p>=100?6:p>=90?5:p>=70?4:p>=20?3:(p>=10||/afbeeld/i.test(t))?2:1;
 const fm=s=>{s=Math.max(0,Math.round(s));return s>=60?Math.floor(s/60)+' min '+(s%60)+' s':s+' s'};
 let cn=0,vt=null,lastS=null,lastT=0;
@@ -110,6 +145,7 @@ async function volg(naam){clearTimeout(vt);let s;try{s=await (await fetch('/api/
   const fo=l.filter(f=>f.endsWith('.jpg'));$('gr').innerHTML=fo.map(f=>`<div style="position:relative"><a href="${u(f)}" target="_blank" style="display:block;position:relative"><img src="${u(f)}"><em>${f.slice(0,2)}</em></a><a class="d" href="${u(f)}?dl=1" download>⬇</a></div>`).join('');
   $('ln').innerHTML=l.filter(f=>!f.endsWith('.json')).map(f=>`<a href="${u(f)}?dl=1" download>${f}</a>`).join('');
   try{$('cap').value=await (await fetch(u('bijschrift.txt'))).text()}catch(e){}
+  $('vb').href='/voorbeeld/'+encodeURIComponent(naam);
   $('zipb').onclick=()=>{location.href='/api/zip/'+encodeURIComponent(naam)};
   $('allb').onclick=async()=>{const rij=['02_video.mp4',...fo];for(const f of rij){const a=document.createElement('a');a.href=u(f)+'?dl=1';a.download=f;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,350))}};
   $('go').disabled=false;$('snel').disabled=false;$('hk').disabled=false;return}

@@ -1,0 +1,89 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Voorbeeld Instagram-post</title>
+<style>
+:root{--bg:#e9ebf2;--post:#fff;--fg:#111;--mu:#737373;--lijn:#dbdbdb;--blauw:#00376b;--link:#0095f6;--hart:#ed4956}
+@media(prefers-color-scheme:dark){:root{--bg:#050816;--post:#000;--fg:#f5f5f5;--mu:#a8a8a8;--lijn:#262626;--blauw:#e0f1ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 32px}
+.tel{width:min(100%,430px);background:var(--post);border-radius:34px;overflow:hidden;box-shadow:0 14px 50px #0004;border:1px solid var(--lijn)}
+.top{display:flex;align-items:center;justify-content:center;padding:12px 16px;font-weight:700;font-size:16px;border-bottom:1px solid var(--lijn)}
+.kop{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.av{width:34px;height:34px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);flex:none}
+.av span{display:block;width:100%;height:100%;border-radius:50%;background:#1d3fb4 url(/assets/winkhem_logo_wit.png) center/78% no-repeat;border:2px solid var(--post)}
+.kop b{font-size:14px;display:block;line-height:1.15}.kop small{color:var(--mu);font-size:12px}
+.kop svg{margin-left:auto}
+.wiel{position:relative}
+.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5;background:#000}
+.rail::-webkit-scrollbar{display:none}
+.s{flex:0 0 100%;scroll-snap-align:center;position:relative;background:#000;overflow:hidden}
+.s img,.s video{width:100%;height:100%;object-fit:cover;display:block}
+.teller{position:absolute;top:12px;right:12px;background:#000b;color:#fff;border-radius:14px;padding:3px 10px;font-size:12px;font-weight:600}
+.geluid{position:absolute;right:12px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#000b;border:0;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.acties{display:flex;align-items:center;padding:8px 12px 4px;gap:14px;position:relative}
+.acties svg{width:24px;height:24px;fill:none;stroke:var(--fg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acties .hart.aan{stroke:var(--hart);fill:var(--hart)}.acties button{background:none;border:0;padding:0;cursor:pointer;display:flex}
+.stip{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.stip i{width:6px;height:6px;border-radius:50%;background:#a8a8a8;display:block;transition:background .15s}.stip i.a{background:var(--link)}
+.opslaan{margin-left:auto}
+.tekst{padding:0 14px 14px}.tekst p{margin:3px 0}
+.bijschrift{white-space:pre-line;word-break:break-word}
+.bijschrift .meer{color:var(--mu);cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.bijschrift .tag{color:var(--blauw)}
+.mu{color:var(--mu);font-size:12px}
+.nep{display:inline-block;background:#fff2c2;color:#5b4300;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600}
+.notitie{width:min(100%,430px);padding:0 16px;color:var(--mu);font-size:13px;display:grid;gap:6px}
+.notitie a{color:var(--link)}
+@media(max-width:470px){.tel{border-radius:0;border-left:0;border-right:0}}
+</style></head><body>
+<span class="nep">Voorbeeld, niet gepubliceerd</span>
+<div class="tel">
+ <div class="top">Berichten</div>
+ <div class="kop"><div class="av"><span></span></div><div><b>winkhem_volleybal</b><small>Winsum</small></div>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--fg)"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
+ <div class="wiel"><div class="rail" id="rail"></div><div class="teller" id="teller">1/1</div></div>
+ <div class="acties">
+  <button id="hart" aria-label="Vind ik leuk"><svg class="hart" id="hartsvg" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.7 1.3 5.4 3.3 1.7-2 3.2-3.3 5.4-3.3 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button>
+  <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 20.5l1.6-5.2A8.4 8.4 0 1 1 21 11.5z"/></svg>
+  <svg viewBox="0 0 24 24"><path d="M22 3 11 14M22 3l-7 18-4-7-7-4z"/></svg>
+  <div class="stip" id="stip"></div>
+  <svg class="opslaan" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+ </div>
+ <div class="tekst">
+  <p><b id="likes">Geliked door winkhem en anderen</b></p>
+  <p class="bijschrift" id="bijschrift"></p>
+  <p class="mu">Bekijk alle reacties</p>
+  <p class="mu" style="text-transform:uppercase;font-size:10px;letter-spacing:.3px">Zojuist</p>
+ </div>
+</div>
+<div class="notitie">
+ <span>Zo ziet je post eruit in de carrousel. Veeg naar links of rechts. De video start vanzelf (zonder geluid, tik op het luidsprekertje voor geluid).</span>
+ <span>Instagram snijdt alle dia's in een carrousel bij op de verhouding van de eerste. De 9:16-video wordt daardoor 4:5, net als in dit voorbeeld. Je kunt dat bij het plaatsen nog verschuiven.</span>
+ <span><a id="terug" href="/">Terug naar de postmaker</a></span>
+</div>
+<script>
+const naam=decodeURIComponent(location.pathname.split('/').pop()),u=f=>'/uit/'+encodeURIComponent(naam)+'/'+encodeURIComponent(f);
+const rail=document.getElementById('rail');let dia=[];
+(async()=>{
+ const l=await (await fetch('/api/lijst/'+encodeURIComponent(naam))).json();
+ dia=l.filter(f=>/^\d\d_/.test(f)&&/\.(jpg|mp4)$/.test(f)).sort();
+ rail.innerHTML=dia.map(f=>`<div class="s">${f.endsWith('.mp4')?`<video src="${u(f)}" muted loop playsinline preload="auto"></video><button class="geluid" aria-label="Geluid aan of uit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="x" d="M17 9l4 6M21 9l-4 6"/></svg></button>`:`<img src="${u(f)}" alt="" loading="lazy">`}</div>`).join('');
+ document.getElementById('stip').innerHTML=dia.map(()=>'<i></i>').join('');
+ document.getElementById('teller').textContent='1/'+dia.length;
+ if(!dia.length)rail.innerHTML='<div class="s" style="color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center">Er zijn nog geen bestanden voor deze post.</div>';
+ // geluid-knop
+ rail.querySelectorAll('.geluid').forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.previousElementSibling;v.muted=!v.muted;b.querySelector('.x').style.display=v.muted?'':'none'});
+ const vids=[...rail.querySelectorAll('video')];
+ // video speelt alleen als hij in beeld is
+ const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&e.intersectionRatio>.6){v.currentTime=0;v.play().catch(()=>{})}else v.pause()}),{root:rail,threshold:[.6]});
+ vids.forEach(v=>io.observe(v));
+ function stand(){const i=Math.round(rail.scrollLeft/rail.clientWidth);document.getElementById('teller').textContent=(i+1)+'/'+dia.length;[...document.querySelectorAll('#stip i')].forEach((d,k)=>d.classList.toggle('a',k===i))}
+ rail.addEventListener('scroll',stand,{passive:true});stand();
+ // bijschrift
+ let t='';try{t=await (await fetch(u('bijschrift.txt'))).text()}catch(e){}
+ const kort=(t.split('\n')[0]||'').trim(),box=document.getElementById('bijschrift');
+ const mark=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/(#\w+)/g,'<span class="tag">$1</span>');
+ const vol=()=>{box.innerHTML='<b>winkhem_volleybal</b> '+mark(t.trim())};
+ const klein=()=>{box.innerHTML='<b>winkhem_volleybal</b> '+mark(kort)+'… <button class="meer" id="meer">meer</button>';document.getElementById('meer').onclick=vol};
+ t?klein():box.textContent='';
+})();
+document.getElementById('hart').onclick=()=>document.getElementById('hartsvg').classList.toggle('aan');
+rail.addEventListener('dblclick',()=>document.getElementById('hartsvg').classList.add('aan'));
+</script></body></html>

@@ -2,7 +2,7 @@
 # Webserver (poort 8080): uploadpagina + start + status + resultaten. Geen uploadlimiet: bestanden worden direct naar schijf gestreamd.
 import os, json, re, subprocess, threading, time, mimetypes, shutil
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlparse, parse_qs
 HERE=os.path.dirname(os.path.abspath(__file__)); BASIS=os.environ.get('WINKHEM_DIR','/userdata/wedstrijd'); INBOX=BASIS+'/inbox'; UIT=BASIS+'/uitvoer'
 os.makedirs(INBOX,exist_ok=True); os.makedirs(UIT,exist_ok=True)
 bezig={'naam':None}; cbezig={'naam':None}
@@ -94,12 +94,47 @@ def start(naam,meta):
 def status(naam):
     try: s=json.load(open(f'{UIT}/{naam}/status.json')); s['bezig']=naam in (bezig['naam'],cbezig['naam']); s['nu']=time.time(); return s
     except Exception: return {'tekst':'nog niet gestart','pct':0,'bezig':False}
+def videolijst(naam):
+    """Video's in de inboxmap met duur en door geluid gevonden aanvalsmomenten (per map onthouden)."""
+    import maakpost as M
+    d=f'{INBOX}/{naam}'; cache=f'{d}/_pieken.json'
+    try: c=json.load(open(cache))
+    except Exception: c={}
+    uit=[]
+    for v in sorted(f for f in os.listdir(d) if f.lower().endswith(('.mp4','.mov','.m4v'))) if os.path.isdir(d) else []:
+        if v not in c:
+            try: dur=M.duur(f'{d}/{v}'); pk=[{'t':round(t,1),'sterkte':round(r,1)} for t,r in sorted(M.pieken(f'{d}/{v}')) if 1.0<t<dur-0.8]
+            except Exception: dur,pk=0,[]
+            c[v]={'duur':round(dur,1),'momenten':pk}
+        uit.append(dict(c[v],video=v))
+    json.dump(c,open(cache,'w'))
+    return uit
 VERSIE=open(HERE+'/versie.txt').read().strip()
 PAGINA=open(HERE+'/pagina.html').read().replace('__VERSIE__',VERSIE)
+VOORBEELD=open(HERE+'/voorbeeld.html').read()
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def send(self,code,body,ct='application/json'):
         b=body if isinstance(body,bytes) else body.encode(); self.send_response(code); self.send_header('Content-Type',ct); self.send_header('Content-Length',str(len(b))); self.send_header('Access-Control-Allow-Origin','*'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(b)
+    def bestand(self,f,dl=None):
+        size=os.path.getsize(f); a,b,code=0,size-1,200; r=re.match(r'bytes=(\d*)-(\d*)',self.headers.get('Range') or '')
+        if r and (r.group(1) or r.group(2)):
+            if r.group(1): a=int(r.group(1)); b=min(int(r.group(2)),size-1) if r.group(2) else size-1
+            else: a=max(0,size-int(r.group(2)))
+            if a>b or a>=size: self.send_response(416); self.send_header('Content-Range',f'bytes */{size}'); self.end_headers(); return
+            code=206
+        self.send_response(code); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Accept-Ranges','bytes'); self.send_header('Content-Length',str(b-a+1))
+        if code==206: self.send_header('Content-Range',f'bytes {a}-{b}/{size}')
+        if dl: self.send_header('Content-Disposition',f'attachment; filename="{dl}"')
+        self.end_headers()
+        try:
+            with open(f,'rb') as fh:
+                fh.seek(a); n=b-a+1
+                while n>0:
+                    x=fh.read(min(1<<20,n))
+                    if not x: break
+                    self.wfile.write(x); n-=len(x)
+        except (BrokenPipeError,ConnectionResetError): pass
     def do_OPTIONS(self):
         self.send_response(204); [self.send_header(k,v) for k,v in (('Access-Control-Allow-Origin','*'),('Access-Control-Allow-Methods','GET,PUT,POST'),('Access-Control-Allow-Headers','*'))]; self.end_headers()
     def do_GET(self):
@@ -113,15 +148,19 @@ class H(BaseHTTPRequestHandler):
             ds=sorted((d for d in os.listdir(UIT)),key=lambda d:os.path.getmtime(f'{UIT}/{d}'),reverse=True)
             s=status(ds[0]) if ds else {'tekst':'geen','pct':0,'bezig':False}; s['naam']=ds[0] if ds else ''
             s['klaar']=s.get('pct')==100; return self.send(200,json.dumps(s))
-        m=re.match(r'^/uit/([^/]+)/([^/]+)$',p)
+        m=re.match(r'^/(uit|bron)/([^/]+)/([^/]+)$',p)
+        if m and not m.group(2).startswith('.') and not m.group(3).startswith('.'):
+            f=f"{UIT if m.group(1)=='uit' else INBOX}/{m.group(2)}/{m.group(3)}"
+            if os.path.isfile(f): return self.bestand(f,m.group(3) if 'dl=1' in urlparse(self.path).query else None)
+        if re.match(r'^/voorbeeld/[^/]+$',p): return self.send(200,VOORBEELD,'text/html; charset=utf-8')
+        m=re.match(r'^/api/videos/([^/]+)$',p)
+        if m: return self.send(200,json.dumps(videolijst(veilig(m.group(1)))))
+        m=re.match(r'^/api/beeld/([^/]+)/([^/]+)$',p)
         if m:
-            f=f'{UIT}/{m.group(1)}/{m.group(2)}'
-            if os.path.isfile(f):
-                self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(f)[0] or 'application/octet-stream'); self.send_header('Content-Length',str(os.path.getsize(f)))
-                if 'dl=1' in urlparse(self.path).query: self.send_header('Content-Disposition',f'attachment; filename="{m.group(2)}"')
-                self.end_headers()
-                with open(f,'rb') as fh: shutil.copyfileobj(fh,self.wfile)
-                return
+            try: t=max(0.0,float((parse_qs(urlparse(self.path).query).get('t') or ['0'])[0]))
+            except ValueError: t=0.0
+            raw=subprocess.run(['ffmpeg','-v','error','-ss',f'{t:.2f}','-i',f'{INBOX}/{veilig(m.group(1))}/{veilig(m.group(2))}','-frames:v','1','-vf','scale=270:-2','-f','image2pipe','-vcodec','mjpeg','-'],capture_output=True).stdout
+            return self.send(200 if raw else 404,raw or b'','image/jpeg')
         if p=='/api/systeem': return self.send(200,json.dumps(systeem()))
         m=re.match(r'^/assets/([A-Za-z0-9_.-]+\.(png|ttf))$',p)
         if m and os.path.isfile(f'{HERE}/assets/{m.group(1)}'):
